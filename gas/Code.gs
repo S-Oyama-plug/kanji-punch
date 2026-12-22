@@ -9,7 +9,7 @@
  *   記録   … 児童1人につき1行。出席番号だけで区別し、名前は受け取らない
  *   漢字別 … メニュー「漢字パンチ → 漢字ごとの集計を更新」で作る
  */
-const VERSION = 1;
+const VERSION = 2;
 const HEAD = ['学級コード', '出席番号', 'あいことば', '最後に遊んだ日時', '遊んだ回数', '正解した数', 'クリア1', 'クリア2', 'たおしたボス', 'チャレンジ最高', '今のメダル', '集めたメダル', '動物', '飾り', '苦手な漢字', 'データ（さわらない）'];
 const GRADES = { '小1': '1', '小2': '2', '小3': '3', '小4': '4', '小5': '5', '小6': '6', '中1': 'c1', '中2': 'c2' };
 
@@ -172,44 +172,42 @@ function save_(q) {
 const TTL = 1500;
 const lim_ = (x, a, b) => Math.max(a, Math.min(b, Math.floor(Number(x) || 0)));
 
-function auth_(q) {
-  const w = who_(q);
-  if (w.err) return w;
-  const k = 'auth:' + w.c + ':' + w.n + ':' + w.p;
-  if (cache_().get(k)) return w;
-  const s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('記録'), r = rowOf_(s, w.c, w.n);
-  if (!r || String(s.getRange(r, 3).getValue()) !== w.p || !w.p) { w.miss(); return { err: 'pw' }; }
-  cache_().put(k, '1', 3600);
-  return w;
+/** バトルは学級コードなしで遊べる。端末ごとの合いかぎ（id）で、入り直した人を見分ける */
+function guest_(q) {
+  const id = String(q.id || '');
+  return /^[a-z0-9]{8,24}$/.test(id) ? { id: id, n: lim_(q.n, 0, 99) } : null;
 }
 
 function mk_(q) {
-  const w = auth_(q);
-  if (w.err) return { ok: false, err: w.err };
+  const w = guest_(q);
+  if (!w) return { ok: false, err: 'bad' };
   return lock_(() => {
+    const mk = 'mk' + Math.floor(Date.now() / 60000), made = Number(cache_().get(mk) || 0);
+    if (made >= 60) return { ok: false, err: 'busy' }; // いたずらで部屋を作り続けられないようにする
+    cache_().put(mk, String(made + 1), 120);
     for (let i = 0; i < 40; i++) {
       const r = String(1000 + Math.floor(Math.random() * 9000));
       if (cache_().get('R' + r)) continue;
-      const m = { c: w.c, co: q.co ? 1 : 0, min: lim_(q.min, 1, 5), start: 0, num: [w.n], k: [newCode_(8)] };
+      const m = { co: q.co ? 1 : 0, min: lim_(q.min, 1, 5), start: 0, num: [w.n], id: [w.id], k: [newCode_(8)] };
       cache_().put('R' + r, JSON.stringify(m), TTL);
       return { ok: true, r: r, slot: 0, k: m.k[0], co: m.co, min: m.min };
     }
-    return { ok: false, err: 'full' };
+    return { ok: false, err: 'busy' };
   });
 }
 
 function jn_(q) {
-  const w = auth_(q);
-  if (w.err) return { ok: false, err: w.err };
+  const w = guest_(q);
+  if (!w) return { ok: false, err: 'bad' };
   const r = String(q.r || '').replace(/\D/g, '').slice(0, 4);
   return lock_(() => {
     const m = JSON.parse(cache_().get('R' + r) || 'null');
-    if (!m || m.c !== w.c) return { ok: false, err: 'room' }; // 同じ学級の部屋だけに入れる
-    let i = m.num.indexOf(w.n);
+    if (!m) return { ok: false, err: 'room' };
+    let i = m.id.indexOf(w.id);
     if (i < 0) {
       if (m.start) return { ok: false, err: 'started' };
       if (m.num.length >= (m.co ? 6 : 2)) return { ok: false, err: 'full' };
-      i = m.num.push(w.n) - 1; m.k.push(newCode_(8));
+      i = m.id.push(w.id) - 1; m.num.push(w.n); m.k.push(newCode_(8));
       cache_().put('R' + r, JSON.stringify(m), TTL);
     }
     return { ok: true, r: r, slot: i, k: m.k[i], co: m.co, min: m.min };

@@ -226,7 +226,7 @@ $('gwear').onclick=()=>{wear(gGot,true);gnext()};$('gclose').onclick=gnext;
 const API=(window.KP_API||'').trim(),LK='kanjipunch_login',GK='kanjipunch_guest';let LG=null,syT=0,syBusy=false,dirty=false;try{LG=JSON.parse(localStorage.getItem(LK)||'null')}catch{}
 const api=async o=>{const c=new AbortController,t=setTimeout(()=>c.abort(),20000);try{const r=await fetch(API,{method:'POST',body:JSON.stringify(o),signal:c.signal});return await r.json()}finally{clearTimeout(t)}};
 const me=()=>({c:LG.c,n:LG.n,p:LG.p});
-const EMSG={code:'学級コードがちがうよ。',pw:'絵のあいことばがちがうよ。',locked:'何回もまちがえたので、5分待ってね。',bad:'入れた文字をたしかめてね。',room:'その番号の部屋が見つからないよ。',full:'部屋がいっぱいだよ。',started:'もう始まっている部屋だよ。',alone:'友達が入るまで待ってね。'};
+const EMSG={code:'学級コードがちがうよ。',pw:'絵のあいことばがちがうよ。',locked:'何回もまちがえたので、5分待ってね。',bad:'入れた文字をたしかめてね。',room:'その番号の部屋が見つからないよ。',full:'部屋がいっぱいだよ。',started:'もう始まっている部屋だよ。',alone:'友達が入るまで待ってね。',busy:'こみ合っているよ。少し待ってね。'};
 const emsg=e=>EMSG[e]||'つながらなかったよ。少し待って、もう一度ためしてね。';
 function sumOf(){const v=Object.values(S.clear),tm=S.tm||{};return{plays:S.plays,ok:Object.values(tm).reduce((a,b)=>a+b[0],0),c1:v.length,c2:v.filter(x=>x>1).length,boss:Object.keys(S.bk).length,best:Math.max(0,...Object.values(S.best)),medal:wallet(),total:S.medal,own:owned(),item:Object.keys(S.item).length,weak:Object.entries(tm).filter(([,b])=>b[1]).sort((a,b)=>b[1][1]/(b[1][0]+b[1][1])-a[1][1]/(a[1][0]+a[1][1])||b[1][1]-a[1][1]).slice(0,10).map(a=>a[0]).join('')}}
 const syncSoon=(ms=2500)=>{if(!API||!LG||!dirty)return;clearTimeout(syT);syT=setTimeout(sync,ms+Math.random()*1500)}; // 同時に終わっても、送る時刻をずらす
@@ -255,12 +255,15 @@ $('qr').onclick=e=>{if(e.target===$('qr'))$('qr').hidden=true};
 // ---- バトル（1人1台） ----
 const PC=['#ff4a3d','#2a8cff','#2fae5a','#f0a51e','#b05be0','#11a7a7'],CPU={1:['よわい',17],2:['ふつう',11],3:['つよい',7]};let RM=null,rmT=0;
 function bset(){leave();show('bset');const co=S.bm==='co';for(const[g,v]of[['bm',S.bm],['bt',S.bt],['bc',S.bc||'2']])for(const c of $(g).children)c.setAttribute('aria-pressed',c.dataset.v===v);
- const on=API&&LG&&!LG.bad,b=S.boss[S.bt];$('bon').hidden=!on;$('boff').hidden=!!on;$('boff').innerHTML=!API?'友達とのバトルは、先生が記録の受け取り口を用意すると遊べます。':'友達とバトルするには、先に学級コードで入ってね。<br><button class="go" id="bl">学級コードで入る</button>';if($('bl'))$('bl').onclick=()=>{home();login()};
+ const on=!!API,b=S.boss[S.bt];$('bon').hidden=!on;$('boff').hidden=!!on;$('boff').textContent='友達とのバトルは、先生が記録の受け取り口を用意すると遊べます。';
  $('bnote').textContent=`出る漢字：${GN[GR]}${S.unit?'「'+TANGEN[GR][S.unit-1]+'」まで':'全部'}。`+(co?'協力は2〜6人。'+(b?`${S.bt}分のベストは${b}体。`:''):'対戦は2人。');$('bmsg').textContent=''}
 for(const g of['bm','bt','bc'])$(g).onclick=e=>{const b=e.target.closest('[data-v]');if(b){S[g]=b.dataset.v;save();bset()}};
 $('bcpu').onclick=()=>{wake();const lv=S.bc||'2';let c;do c=Math.random()*DOUBUTSU.length|0;while(c===S.char);startB({co:S.bm==='co',min:+S.bt,slot:0,cpu:CPU[lv],p:[{n:0},{n:0,ch:c,eq:{},name:'CPU '+CPU[lv][0]}],at:performance.now()+3200})};
 const bmsg=t=>$('bmsg').textContent=t;
-async function room(o){bmsg('つないでいます…');$('bmk').disabled=$('bjn').disabled=true;let r;try{r=await api({...o,...me()})}catch{}$('bmk').disabled=$('bjn').disabled=false;if(!r?.ok){bmsg(emsg(r?.err));if(r?.err==='pw'){LG.bad=1}return}RM={r:r.r,slot:r.slot,k:r.k,co:!!r.co,min:r.min,off:0,last:null};lobby()}
+// 端末ごとの合いかぎ。名前や番号ではなく、入り直した時に同じ人とわかるようにするだけ
+const GID=(()=>{let g='';try{g=localStorage.getItem('kanjipunch_gid')||''}catch{}if(!/^[a-z0-9]{16}$/.test(g)){g=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>(x%36).toString(36)).join('');try{localStorage.setItem('kanjipunch_gid',g)}catch{}}return g})();
+const nameOf=o=>o.n?`${o.n}番`:DOUBUTSU[o.ch]?.n||'友達';
+async function room(o){bmsg('つないでいます…');$('bmk').disabled=$('bjn').disabled=true;let r;try{r=await api({...o,...(LG?me():{}),id:GID})}catch{}$('bmk').disabled=$('bjn').disabled=false;if(!r?.ok){bmsg(r?.err==='bad'&&!LG?'先に学級コードで入ってね。':emsg(r?.err));return}RM={r:r.r,slot:r.slot,k:r.k,co:!!r.co,min:r.min,off:0,last:null};lobby()}
 $('bmk').onclick=()=>{wake();room({a:'mk',co:S.bm==='co',min:+S.bt})};$('bjn').onclick=()=>{wake();const r=$('brm').value.replace(/[^0-9]/g,'');if(r.length!==4)return bmsg('4けたの番号を入れてね。');room({a:'jn',r})};
 function leave(){clearTimeout(rmT);RM=null}
 const mine2=()=>{const p=BT?.p[0];return{d:p?p.dmg:0,ok:p?p.ok:0,ko:p?.ko||0,z:BT?.sent?1:0,ch:S.char,eq:S.eq}};
@@ -269,14 +272,14 @@ async function poll(){const R=RM;if(!R)return;clearTimeout(rmT);const t0=perform
  else{R.fail=(R.fail||0)+1;if(r?.err==='room'&&!BT){show('bset');leave();bset();bmsg('部屋がなくなったよ。');return}}
  rmT=setTimeout(poll,Math.max(BT?1700:1500,(performance.now()-t0)*1.5)+Math.random()*400)}
 function lobby(){show('lob');$('lr').textContent=RM.r;$('lt').textContent=`${RM.co?'協力':'対戦'}　${RM.min}分`;$('lgo').hidden=RM.slot!==0;$('lgo').disabled=true;$('lw').textContent='つないでいます…';$('lps').innerHTML='';poll()}
-function drawLobby(){const p=RM.last.p;$('lps').innerHTML=p.map((o,i)=>`<div style="--p:${PC[i]}">${o.ch!=null&&DOUBUTSU[o.ch]?doubutsuE(o.ch,o.eq):'…'}<b>${o.n}番${i===RM.slot?'（自分）':''}</b></div>`).join('');$('lgo').disabled=p.length<2;$('lw').textContent=RM.slot?'部屋を作った人が始めるのを待っているよ。':p.length<2?'この番号を友達に伝えて、入ってもらおう。':'そろったら「はじめる」をおそう。'}
+function drawLobby(){const p=RM.last.p;$('lps').innerHTML=p.map((o,i)=>`<div style="--p:${PC[i]}">${o.ch!=null&&DOUBUTSU[o.ch]?doubutsuE(o.ch,o.eq):'…'}<b>${nameOf(o)}${i===RM.slot?'（自分）':''}</b></div>`).join('');$('lgo').disabled=p.length<2;$('lw').textContent=RM.slot?'部屋を作った人が始めるのを待っているよ。':p.length<2?'この番号を友達に伝えて、入ってもらおう。':'そろったら「はじめる」をおそう。'}
 $('lgo').onclick=async()=>{$('lgo').disabled=true;$('lw').textContent='まもなく始まるよ…';let r;try{r=await api({a:'go',r:RM.r,k:RM.k})}catch{}if(!r?.ok){$('lw').textContent=emsg(r?.err);$('lgo').disabled=false}else{clearTimeout(rmT);poll()}};$('lq').onclick=()=>{leave();bset()};
 const tp={};const teki=i=>{i%=TEKI.length;if(!tp[i]){const m=new Image;m.src='data:image/svg+xml,'+encodeURIComponent(tekiE(i));tp[i]=m}return tp[i]};
 const cbHp=(k,n)=>Math.round((6+k*2)*(.5+n*.5)); // 協力の敵の体力（k体目、n人）
 const total=()=>{let d=BT.p.reduce((a,p)=>a+p.seen,0),k=0;for(;d>=cbHp(k,BT.p.length);k++)d-=cbHp(k,BT.p.length);return{k,max:cbHp(k,BT.p.length),hp:cbHp(k,BT.p.length)-d}};
 function startB(o){const P=pool();let L=[];while(L.length<160)L=L.concat(P.length<10?shuffle([...P,...filler]):P.map(q=>[kaku(q)+Math.random()*9,q]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]));
  S.plays++;save();TEKI.forEach((_,i)=>teki(i));const ord=[o.slot,...o.p.map((_,i)=>i).filter(i=>i!==o.slot)];
- BT={co:o.co,min:o.min,time:o.min*60,at:o.at,net:o.net||null,cpu:o.cpu||null,on:false,over:false,kill:0,fxs:[],in:0,hit:0,p:ord.map((i,j)=>({i:j,s:i,col:PC[i],n:o.p[i].n,name:o.p[i].name||(j?`${o.p[i].n}番`:'自分'),c:j?(o.p[i].ch??1):S.char,eq:j?(o.p[i].eq||{}):S.eq,dmg:0,seen:0,ok:0,run:0,ko:0,t:0,a:null,hurt:0,log:[],q:null,k:0,ink:[],now:null,bad:[],pen:false,st:'wait'}))};
+ BT={co:o.co,min:o.min,time:o.min*60,at:o.at,net:o.net||null,cpu:o.cpu||null,on:false,over:false,kill:0,fxs:[],in:0,hit:0,p:ord.map((i,j)=>({i:j,s:i,col:PC[i],n:o.p[i].n,name:o.p[i].name||(j?nameOf(o.p[i]):'自分'),c:j?(o.p[i].ch??1):S.char,eq:j?(o.p[i].eq||{}):S.eq,dmg:0,seen:0,ok:0,run:0,ko:0,t:0,a:null,hurt:0,log:[],q:null,k:0,ink:[],now:null,bad:[],pen:false,st:'wait'}))};
  BT.max=BT.co?0:o.min*6+2;for(const p of BT.p)for(const k of['n','p'])animal(p.c,k,p.eq);if(BT.cpu)BT.cn=BT.cpu[1];
  $('bh').className=BT.co?'co':'';$('bh').innerHTML=`<button id="bq">やめる</button>`+(BT.co?`<div class="hp" style="--p:#e8344a"><i id="h0"></i><span id="hn"></span></div><div id="btm" class="t"></div><div id="bk" class="t"></div>`:`<div class="hp" style="--p:${BT.p[0].col}"><i id="h0"></i><span id="x0"></span></div><div id="btm" class="t"></div><div class="hp b" style="--p:${BT.p[1].col}"><i id="h1"></i><span id="x1"></span></div>`);
  $('bq').onclick=()=>endB(true);shards=[];coins=[];Course.world(BT.co?0:3);Course.want=BT.co?1:.25;show('battle');padB(BT.p[0]);hud();popB('よーい…','#fff',9)}
