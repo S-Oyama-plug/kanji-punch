@@ -55,7 +55,8 @@ function home(){leave();syncSoon();netMark();G=null;phase='';show('home');home0+
  const b=S.best[GR+'-'+S.unit];$('bestTxt').textContent='5分で何問書けるか、自己ベストに挑戦。'+(b?`いまのベストは${b}問。`:'');for(const g of['speed','snd'])for(const c of $(g).children)c.setAttribute('aria-pressed',c.dataset.v===S[g])}
 // 学年を切りかえる。中学の問題と字のデータは、選んだ時に読みこむ
 const loadJs=f=>new Promise((y,n)=>{const e=document.createElement('script');e.src=f;e.onload=y;e.onerror=()=>{e.remove();n()};document.head.append(e)});
-async function setGr(g){const c=g[0]==='c';if(!MONDAI[g])await loadJs(g+'.js');if(c&&typeof CHUGAKU==='undefined')await loadJs('kanjic.js');Yomi.more(c?CHUGAKU:null);if(GR!==g||S.gr!==g){S.unit=0;S.gr=g}GR=g;const A=MONDAI[g].map(r=>({k:r[0],u:r[1],w:r[2],y:r[3],s:r[4],m:r[5],alt:r[6]}));Q=A;filler=A.filter(q=>!q.u);if(S.unit>TANGEN[g].length)S.unit=0;
+const loadGr=async g=>{if(!MONDAI[g])await loadJs(g+'.js');if(g[0]==='c'&&typeof CHUGAKU==='undefined')await loadJs('kanjic.js')},bank=g=>MONDAI[g].map(r=>({k:r[0],u:r[1],w:r[2],y:r[3],s:r[4],m:r[5],alt:r[6]})),wide=g=>Yomi.more(g[0]==='c'?CHUGAKU:null);
+async function setGr(g){const c=g[0]==='c';await loadGr(g);wide(g);if(GR!==g||S.gr!==g){S.unit=0;S.gr=g}GR=g;const A=bank(g);Q=A;filler=A.filter(q=>!q.u);if(S.unit>TANGEN[g].length)S.unit=0;
  document.querySelector('label[for=unit]').textContent=c?'ここまでのテーマ（えらばなくてもOK）':'最近勉強した単元（えらばなくてもOK）';$('unit').innerHTML=`<option value="0">えらばない（${GN[g]}${c?'':'生'}の漢字全部）</option>`+TANGEN[g].map((t,i)=>`<option value="${i+1}">${i+1}. ${t} まで</option>`).join('')}
 $('grade').onclick=async e=>{const b=e.target.closest('[data-g]');if(!b||b.disabled||b.dataset.g===GR)return;b.textContent='…';try{await setGr(b.dataset.g);save()}catch{b.textContent='×';return}home()};
 $('unit').onchange=e=>{S.unit=+e.target.value;save();const b=S.best[GR+'-'+S.unit];$('bestTxt').textContent='5分で何問書けるか、自己ベストに挑戦。'+(b?`いまのベストは${b}問。`:'')};
@@ -254,32 +255,41 @@ $('qr').onclick=e=>{if(e.target===$('qr'))$('qr').hidden=true};
 
 // ---- バトル（1人1台） ----
 const PC=['#ff4a3d','#2a8cff','#2fae5a','#f0a51e','#b05be0','#11a7a7'],CPU={1:['よわい',17],2:['ふつう',11],3:['つよい',7]};let RM=null,rmT=0;
-function bset(){leave();show('bset');const co=S.bm==='co';for(const[g,v]of[['bm',S.bm],['bt',S.bt],['bc',S.bc||'2']])for(const c of $(g).children)c.setAttribute('aria-pressed',c.dataset.v===v);
+// バトルに出す学年。はじめの画面の学年と同じなら、単元の区切りもそのまま使う
+let BG=null;const bgr=()=>{const g=BG&&BG.of===GR?BG.g:GR;return{gr:g,unit:g===GR?S.unit:0}};
+$('bg').innerHTML=GOK.map(g=>`<button data-v="${g}">${GN[g]}</button>`).join('');$('bg').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;BG={g:b.dataset.v,of:GR};loadGr(BG.g).catch(()=>{});bset()};
+function bset(){leave();show('bset');for(const c of $('bg').children)c.setAttribute('aria-pressed',c.dataset.v===bgr().gr);const co=S.bm==='co';for(const[g,v]of[['bm',S.bm],['bt',S.bt],['bc',S.bc||'2']])for(const c of $(g).children)c.setAttribute('aria-pressed',c.dataset.v===v);
  const on=!!API,b=S.boss[S.bt];$('bon').hidden=!on;$('boff').hidden=!!on;$('boff').textContent='友達とのバトルは、先生が記録の受け取り口を用意すると遊べます。';
- $('bnote').textContent=`出る漢字：${GN[GR]}${S.unit?'「'+TANGEN[GR][S.unit-1]+'」まで':'全部'}。`+(co?'協力は2〜6人。'+(b?`${S.bt}分のベストは${b}体。`:''):'対戦は2人。');$('bmsg').textContent=''}
+ $('bnote').textContent=`出る漢字：${grText(bgr().gr,bgr().unit)}${bgr().unit?'':'全部'}。友達の部屋に入るときは、部屋を作った人が選んだ学年になるよ。`+(co?'協力は2〜6人。'+(b?`${S.bt}分のベストは${b}体。`:''):'対戦は2人。');$('bmsg').textContent=''}
 for(const g of['bm','bt','bc'])$(g).onclick=e=>{const b=e.target.closest('[data-v]');if(b){S[g]=b.dataset.v;save();bset()}};
-$('bcpu').onclick=()=>{wake();const lv=S.bc||'2';let c;do c=Math.random()*DOUBUTSU.length|0;while(c===S.char);startB({co:S.bm==='co',min:+S.bt,slot:0,cpu:CPU[lv],p:[{n:0},{n:0,ch:c,eq:{},name:'CPU '+CPU[lv][0]}],at:performance.now()+3200})};
+$('bcpu').onclick=()=>{wake();const lv=S.bc||'2';let c;do c=Math.random()*DOUBUTSU.length|0;while(c===S.char);startB({...bgr(),co:S.bm==='co',min:+S.bt,slot:0,cpu:CPU[lv],p:[{n:0},{n:0,ch:c,eq:{},name:'CPU '+CPU[lv][0]}],at:performance.now()+3200})};
 const bmsg=t=>$('bmsg').textContent=t;
 // 端末ごとの合いかぎ。名前や番号ではなく、入り直した時に同じ人とわかるようにするだけ
 const GID=(()=>{let g='';try{g=localStorage.getItem('kanjipunch_gid')||''}catch{}if(!/^[a-z0-9]{16}$/.test(g)){g=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>(x%36).toString(36)).join('');try{localStorage.setItem('kanjipunch_gid',g)}catch{}}return g})();
 const nameOf=o=>o.n?`${o.n}番`:DOUBUTSU[o.ch]?.n||'友達';
-async function room(o){bmsg('つないでいます…');$('bmk').disabled=$('bjn').disabled=true;let r;try{r=await api({...o,...(LG?me():{}),id:GID})}catch{}$('bmk').disabled=$('bjn').disabled=false;if(!r?.ok){bmsg(r?.err==='bad'&&!LG?'先に学級コードで入ってね。':emsg(r?.err));return}RM={r:r.r,slot:r.slot,k:r.k,co:!!r.co,min:r.min,off:0,last:null};lobby()}
+async function room(o){bmsg('つないでいます…');$('bmk').disabled=$('bjn').disabled=true;let r;try{r=await api({...o,...(LG?me():{}),id:GID})}catch{}$('bmk').disabled=$('bjn').disabled=false;if(!r?.ok){bmsg(r?.err==='bad'&&!LG?'先に学級コードで入ってね。':emsg(r?.err));return}RM={...(r.slot===0?bgr():{}),r:r.r,slot:r.slot,k:r.k,co:!!r.co,min:r.min,off:0,last:null};lobby()}
 $('bmk').onclick=()=>{wake();room({a:'mk',co:S.bm==='co',min:+S.bt})};$('bjn').onclick=()=>{wake();const r=$('brm').value.replace(/[^0-9]/g,'');if(r.length!==4)return bmsg('4けたの番号を入れてね。');room({a:'jn',r})};
 function leave(){clearTimeout(rmT);RM=null}
-const mine2=()=>{const p=BT?.p[0];return{d:p?p.dmg:0,ok:p?p.ok:0,ko:p?.ko||0,z:BT?.sent?1:0,ch:S.char,eq:S.eq}};
+// 始まる前、部屋を作った人は ko の欄で「学年×1000＋単元」を知らせる（始まったあとは、相手をたおした時刻）
+const mine2=()=>{const p=BT?.p[0];return{d:p?p.dmg:0,ok:p?p.ok:0,ko:p?p.ko||0:RM?.slot===0?(GOK.indexOf(RM.gr)+1)*1000+RM.unit:0,z:BT?.sent?1:0,ch:S.char,eq:S.eq}};
 async function poll(){const R=RM;if(!R)return;clearTimeout(rmT);const t0=performance.now();let r;try{r=await api({a:'sy',r:R.r,slot:R.slot,k:R.k,s:mine2()})}catch{}if(RM!==R)return;
- if(r?.ok){const t1=performance.now(),rt=t1-t0;if(!R.rt||rt<R.rt){R.rt=rt;R.off=r.now-(t0+rt/2)}R.last=r;R.fail=0;if(BT&&BT.net===R)recv(r);else{drawLobby();if(r.start){startB({co:R.co,min:R.min,slot:R.slot,net:R,p:r.p,at:r.start-R.off});}}}
+ if(r?.ok){const t1=performance.now(),rt=t1-t0;if(!R.rt||rt<R.rt){R.rt=rt;R.off=r.now-(t0+rt/2)}R.last=r;const c=r.p[0]?.ko||0,g=GOK[(c/1000|0)-1];if(R.slot&&!R.gr&&!BT&&g){R.gr=g;R.unit=c%1000;lobT();loadGr(g).then(()=>{if(RM===R)lobT()},()=>{})}R.fail=0;if(BT&&BT.net===R)recv(r);else{drawLobby();if(r.start){startB({gr:R.gr,unit:R.unit,co:R.co,min:R.min,slot:R.slot,net:R,p:r.p,at:r.start-R.off});}}}
  else{R.fail=(R.fail||0)+1;if(r?.err==='room'&&!BT){show('bset');leave();bset();bmsg('部屋がなくなったよ。');return}}
  rmT=setTimeout(poll,Math.max(BT?1700:1500,(performance.now()-t0)*1.5)+Math.random()*400)}
-function lobby(){show('lob');$('lr').textContent=RM.r;$('lt').textContent=`${RM.co?'協力':'対戦'}　${RM.min}分`;$('lgo').hidden=RM.slot!==0;$('lgo').disabled=true;$('lw').textContent='つないでいます…';$('lps').innerHTML='';poll()}
+const lobT=()=>{if(RM)$('lt').textContent=`${RM.co?'協力':'対戦'}　${RM.min}分${RM.gr?'　'+grText(RM.gr,RM.unit):''}`};
+function lobby(){show('lob');$('lr').textContent=RM.r;lobT();$('lgo').hidden=RM.slot!==0;$('lgo').disabled=true;$('lw').textContent='つないでいます…';$('lps').innerHTML='';poll()}
 function drawLobby(){const p=RM.last.p;$('lps').innerHTML=p.map((o,i)=>`<div style="--p:${PC[i]}">${o.ch!=null&&DOUBUTSU[o.ch]?doubutsuE(o.ch,o.eq):'…'}<b>${nameOf(o)}${i===RM.slot?'（自分）':''}</b></div>`).join('');$('lgo').disabled=p.length<2;$('lw').textContent=RM.slot?'部屋を作った人が始めるのを待っているよ。':p.length<2?'この番号を友達に伝えて、入ってもらおう。':'そろったら「はじめる」をおそう。'}
 $('lgo').onclick=async()=>{$('lgo').disabled=true;$('lw').textContent='まもなく始まるよ…';let r;try{r=await api({a:'go',r:RM.r,k:RM.k})}catch{}if(!r?.ok){$('lw').textContent=emsg(r?.err);$('lgo').disabled=false}else{clearTimeout(rmT);poll()}};$('lq').onclick=()=>{leave();bset()};
 const tp={};const teki=i=>{i%=TEKI.length;if(!tp[i]){const m=new Image;m.src='data:image/svg+xml,'+encodeURIComponent(tekiE(i));tp[i]=m}return tp[i]};
 const cbHp=(k,n)=>Math.round((6+k*2)*(.5+n*.5)); // 協力の敵の体力（k体目、n人）
 const total=()=>{let d=BT.p.reduce((a,p)=>a+p.seen,0),k=0;for(;d>=cbHp(k,BT.p.length);k++)d-=cbHp(k,BT.p.length);return{k,max:cbHp(k,BT.p.length),hp:cbHp(k,BT.p.length)-d}};
-function startB(o){const P=pool();let L=[];while(L.length<160)L=L.concat(P.length<10?shuffle([...P,...filler]):P.map(q=>[kaku(q)+Math.random()*9,q]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]));
+// 部屋の学年。空なら、それぞれの端末の学年と単元で出す
+function battleQ(g,u){const A=g?bank(g):null,P=A?A.filter(q=>q.u>0&&(!u||q.u<=u)):pool(),F=A?A.filter(q=>!q.u):filler;let L=[];while(L.length<160)L=L.concat(P.length<10?shuffle([...P,...F]):P.map(q=>[kaku(q)+Math.random()*9,q]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]));wide(g||GR);return L}
+const grText=(g,u)=>GN[g]+(u&&TANGEN[g]?`「${TANGEN[g][u-1]}」まで`:'');
+function startB(o){
  S.plays++;save();TEKI.forEach((_,i)=>teki(i));const ord=[o.slot,...o.p.map((_,i)=>i).filter(i=>i!==o.slot)];
- BT={co:o.co,min:o.min,time:o.min*60,at:o.at,net:o.net||null,cpu:o.cpu||null,on:false,over:false,kill:0,fxs:[],in:0,hit:0,p:ord.map((i,j)=>({i:j,s:i,col:PC[i],n:o.p[i].n,name:o.p[i].name||(j?nameOf(o.p[i]):'自分'),c:j?(o.p[i].ch??1):S.char,eq:j?(o.p[i].eq||{}):S.eq,dmg:0,seen:0,ok:0,run:0,ko:0,t:0,a:null,hurt:0,log:[],q:null,k:0,ink:[],now:null,bad:[],pen:false,st:'wait'}))};
+ BT={gr:o.gr||'',unit:o.unit||0,rdy:false,co:o.co,min:o.min,time:o.min*60,at:o.at,net:o.net||null,cpu:o.cpu||null,on:false,over:false,kill:0,fxs:[],in:0,hit:0,p:ord.map((i,j)=>({i:j,s:i,col:PC[i],n:o.p[i].n,name:o.p[i].name||(j?nameOf(o.p[i]):'自分'),c:j?(o.p[i].ch??1):S.char,eq:j?(o.p[i].eq||{}):S.eq,dmg:0,seen:0,ok:0,run:0,ko:0,t:0,a:null,hurt:0,log:[],q:null,k:0,ink:[],now:null,bad:[],pen:false,st:'wait'}))};
+ if(BT.gr){const b=BT;loadGr(b.gr).then(()=>b.rdy=true,()=>{})}
  BT.max=BT.co?0:o.min*6+2;for(const p of BT.p)for(const k of['n','p'])animal(p.c,k,p.eq);if(BT.cpu)BT.cn=BT.cpu[1];
  $('bh').className=BT.co?'co':'';$('bh').innerHTML=`<button id="bq">やめる</button>`+(BT.co?`<div class="hp" style="--p:#e8344a"><i id="h0"></i><span id="hn"></span></div><div id="btm" class="t"></div><div id="bk" class="t"></div>`:`<div class="hp" style="--p:${BT.p[0].col}"><i id="h0"></i><span id="x0"></span></div><div id="btm" class="t"></div><div class="hp b" style="--p:${BT.p[1].col}"><i id="h1"></i><span id="x1"></span></div>`);
  $('bq').onclick=()=>endB(true);shards=[];coins=[];Course.world(BT.co?0:3);Course.want=BT.co?1:.25;show('battle');padB(BT.p[0]);hud();popB('よーい…','#fff',9)}
@@ -302,11 +312,11 @@ const tag=(p,t,c)=>BT.fxs.push({t:0,s:t,c,x:A.cx,y:A.y+A.h*.3,w:A.w*.94,z:Math.m
 const popB=(t,c,d)=>{const e=$('bpop');e.textContent=t;e.style.color=c;e.style.fontSize=Math.min(A.w*.15,A.h*.22,A.w*.86/t.length)+'px';BT.pt=d};
 function hud(){const b=BT,t=Math.max(0,Math.ceil(b.time));$('btm').textContent=`${t/60|0}:${String(t%60).padStart(2,'0')}`;if(b.co){const o=total();$('h0').style.cssText=`left:0;right:auto;width:${o.hp/o.max*100}%`;$('hn').textContent=TEKI[o.k%TEKI.length].n;$('bk').textContent=`${o.k}体`}else for(const i of[0,1]){const h=Math.max(0,b.max-b.p[1-i].seen);$('h'+i).style.width=h/b.max*100+'%';$('x'+i).textContent=b.p[i].name+(b.p[i].lost?'　つながらない':'')}}
 // 友達のようすが届いた時：増えた分だけパンチさせる
-function recv(r){for(const p of BT.p){if(!p.i)continue;const o=r.p[p.s];if(!o)continue;p.ok=o.ok||0;p.z=o.z;p.ko=o.ko||0;p.lost=o.t&&r.now-o.t>12000;if((o.d||0)>p.dmg){p.dmg=o.d;if(!p.a)p.a={t:0,n:p.dmg-p.seen}}}}
+function recv(r){for(const p of BT.p){if(!p.i)continue;const o=r.p[p.s];if(!o)continue;p.ok=o.ok||0;p.z=o.z;p.ko=(o.d||0)>=BT.max?o.ko||0:0;p.lost=o.t&&r.now-o.t>12000;if((o.d||0)>p.dmg){p.dmg=o.d;if(!p.a)p.a={t:0,n:p.dmg-p.seen}}}}
 function tickB(dt){const b=BT;b.fpt=(b.fpt||0)+dt;if(b.pt>0&&(b.pt-=dt)<=0)$('bpop').textContent='';const now=performance.now(),el=(now-b.at)/1000;
  if(b.over){if((b.ot-=dt)<=0){if(b.net&&!b.p.slice(1).every(p=>p.z||p.lost)&&b.ot>-7)return;endB()}return}
  if(el<0){const n=Math.ceil(-el);if(n<=3&&n!==b.cd){b.cd=n;popB(String(n),'#ffe14a',1.1);beep(440,440,.12)}return}
- if(!b.on){b.on=true;const P=pool();let L=[];while(L.length<160)L=L.concat(P.length<10?shuffle([...P,...filler]):P.map(q=>[kaku(q)+Math.random()*9,q]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]));b.L=L;popB('スタート！','#ffe14a',.8);snd.lv();askB(b.p[0])}
+ if(!b.on){const w=b.gr&&!b.rdy;if(w&&el<8){$('bpop').textContent='読みこみ中…';return}b.on=true;const L=battleQ(w?'':b.gr,b.unit);b.L=L;popB('スタート！','#ffe14a',.8);snd.lv();askB(b.p[0])}
  b.time=b.min*60-el;hud();const m=b.p[0];if(b.cpu){b.cn-=dt;if(b.cn<=0){const p=b.p[1];b.cn=b.cpu[1]*(.7+Math.random()*.6);if(Math.random()<.14)p.run=0;else{p.run++;p.ok++;p.dmg+=p.run>2?2:1;if(!p.a)p.a={t:0,n:p.dmg-p.seen};if(!b.co&&p.dmg>=b.max&&!p.ko)p.ko=Math.round(el*1000)}}}
  for(const p of b.p)if(p.i&&!p.a&&p.seen<p.dmg)p.a={t:0,n:p.dmg-p.seen};
  if(b.time<=0)return stopB('時間終了！');if(m.st==='show'&&(m.t-=dt)<=0)askB(m)}
@@ -323,7 +333,7 @@ function foreB(c,dt){const b=BT,port=innerHeight>innerWidth,sz=Math.min(A.h*(por
   const m=animal(p.c,im,p.eq);if(m.complete&&m.naturalWidth){c.save();c.globalAlpha=p.lost?.45:1;c.translate(x,y-bob-z*.45);c.scale(f,1);c.rotate(rot*f);c.drawImage(m,-z*.4,-z*.55,z*.8,z);c.restore()}
   if(b.co){c.font=`700 ${Math.max(12,z*.11)}px "Hiragino Sans","Noto Sans JP",sans-serif`;c.textAlign='center';c.lineWidth=5;c.strokeStyle='#17131f';c.lineJoin='round';const s=`${p.name} ${p.ok}問`;c.strokeText(s,hx,y1+z*.09);c.fillStyle='#fff';c.fillText(s,hx,y1+z*.09)}}
  drawShards(c,dt);drawBossTop(c,dt);for(const o of b.fxs){o.t+=dt;if(o.t>1.6)continue;c.globalAlpha=Math.min(1,(1.6-o.t)*2);c.font=`900 ${o.z}px "Hiragino Sans","Noto Sans JP",sans-serif`;c.textAlign='center';c.lineJoin='round';c.lineWidth=8;c.strokeStyle='#17131f';c.strokeText(o.s,o.x,o.y-o.t*16,o.w);c.fillStyle=o.c;c.fillText(o.s,o.x,o.y-o.t*16,o.w);c.globalAlpha=1}b.fxs=b.fxs.filter(o=>o.t<1.6)}
-function endB(quit){const b=BT,m=b.p[0],cpu=!!b.cpu;for(const p of b.p)p.seen=p.dmg;const o=b.co?total():null;leave();BT=null;coins=[];let g=0;if(!quit&&!cpu&&m.ok>=3){if(S.bday.d!==today())S.bday={d:today(),n:0};if(S.bday.n<3){S.bday.n++;g=5;S.medal+=5}}
+function endB(quit){const b=BT,m=b.p[0],cpu=!!b.cpu;for(const p of b.p)p.seen=p.dmg;const o=b.co?total():null;leave();BT=null;wide(GR);coins=[];let g=0;if(!quit&&!cpu&&m.ok>=3){if(S.bday.d!==today())S.bday={d:today(),n:0};if(S.bday.n<3){S.bday.n++;g=5;S.medal+=5}}
  let t,s='';if(b.co){const v=S.boss[b.min]||0;t=quit?'ここまで！':`${o.k}体 たおした！`;if(!quit&&!cpu){s=o.k>v?'<b>ベスト更新！</b>　':v?`${b.min}分のベスト ${v}体　`:'';S.boss[b.min]=Math.max(v,o.k)}}
  else{const y=b.p[1],kx=m.dmg>=b.max?m.ko||1e9:Infinity,ky=y.dmg>=b.max?y.ko||1e9:Infinity,w=kx!==ky?(kx<ky?1:-1):Math.sign(m.dmg-y.dmg);t=quit?'ここまで！':w>0?'勝った！':w<0?'負けた…':'引き分け！'}
  save();show('end');syncSoon();Course.want=1;$('ttl').textContent=t;$('sum').innerHTML=`${s}自分 ${m.ok}問 正解${g?`　<i class="md"></i>+${g}`:''}`;$('got').innerHTML=b.p.map(p=>`<div style="border-color:${p.col}">${doubutsuE(p.c,p.eq)}${p.name}　${p.ok}問</div>`).join('');
