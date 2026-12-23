@@ -43,7 +43,7 @@ h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) 
 <button data-m="renshu" style="--c:#2a9d4e"><span class="b t">手本</span><span class="n t">練習</span><span class="d">時間制限なし。手本をなぞって書ける。</span></button>
 <button data-m="gacha" style="--c:#e0457f"><span class="b t" id="gaB"></span><span class="n t">ガチャ</span><span class="d">メダル10まいで1回。動物につける飾りが出る。</span></button>
 <button data-m="zoo" style="--c:#3569e0"><span class="b t" id="zooB"></span><span class="n t">なかま</span><span class="d">メダルを使って、好きな動物をなかまにしよう。</span></button></div><button class="ar r" aria-label="次のモード">▶</button></div>
-<div id="set"><fieldset><legend>学年</legend><div class="seg" id="grade"></div></fieldset><div class="u"><label for="unit">最近勉強した単元（えらばなくてもOK）</label><select id="unit"></select></div>
+<div id="set"><fieldset><legend id="grl">学年</legend><div class="seg" id="grade"></div></fieldset><div class="u"><label for="unit">最近勉強した単元（えらばなくてもOK）</label><select id="unit"></select></div>
 <fieldset><legend>速さ</legend><div class="seg" id="speed"><button data-v="1.7">ゆっくり</button><button data-v="1">ふつう</button><button data-v=".6">はやい</button></div></fieldset><fieldset><legend>音</legend><div class="seg" id="snd"><button data-v="0">なし</button><button data-v="1">あり</button></div></fieldset>
 <p id="cred">字形データ：<a href="https://github.com/k1LoW/hanzi-writer-data-jp">hanzi-writer-data-jp</a>（<a href="licenses/ARPHICPL.txt">APL</a>／<a href="licenses/LGPL.txt">LGPL</a>）　書体：<a href="licenses/OFL-Dela.txt">Dela Gothic One</a>・<a href="licenses/OFL-Klee.txt">Klee One</a>（OFL）</p></div></main>
 
@@ -113,5 +113,5 @@ h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) 
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:0;list-style:none}#list li{background:var(--dk);border-radius:12px;padding:10px 6px;line-height:1.4}#list strong{font:600 40px/1.2 var(--K);display:block}#list strong i{font-style:normal;color:var(--y)}#list .ng{color:#ffb3a8}
 </style>
 <main id="end" class="v" hidden><div class="in"><h2 id="ttl" class="t"></h2><div id="sum"></div><div id="got"></div><div id="eb"></div><ul id="list"></ul></div></main>
-<script src="config.js?v=3"></script><script src="qrcode.js"></script><script src="kiroku.js?v=2"></script><script src="kanji.js"></script><script src="yomi.js"></script><script src="mondai5.js"></script><script src="jikei5.js"></script><script src="kazari.js"></script><script src="doubutsu.js"></script><script src="sekai.js"></script><script src="alog.js?v=1"></script><script src="game.js?v=3"></script>
+<script src="config.js?v=4"></script><script src="qrcode.js"></script><script src="kiroku.js?v=3"></script><script src="kanji.js"></script><script src="yomi.js"></script><script src="mondai5.js"></script><script src="jikei5.js"></script><script src="kazari.js"></script><script src="doubutsu.js"></script><script src="sekai.js"></script><script src="alog.js?v=1"></script><script src="game.js?v=4"></script>
 </body></html>

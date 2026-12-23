@@ -20,12 +20,13 @@
  */
 
 /** この受け取り口の版。変えたら数を上げて、新しいバージョンでデプロイし直す */
-const VERSION = 3;
+const VERSION = 4;
 
 const SH_CONF = '設定', SH_CODE = '学級コード', SH_REC = '記録';
 const C_HEAD = ['学級コード', '作成日時', 'メモ', '期限'];
 const R_HEAD = ['記録ID', '学級コード', '番号', '日時', '遊び方', '学年と単元', '結果', '問題', '一回で正解', 'まちがい・パス', 'まちがえた漢字', '漢字ごと（さわらない）', '受信日時'];
 const GRADES = { '小1': '1', '小2': '2', '小3': '3', '小4': '4', '小5': '5', '小6': '6', '中1': 'c1', '中2': 'c2' };
+const FREE_ = '児童が選ぶ', A4_ = '学年（小1〜小6、中1、中2。児童に選ばせるときは「児童が選ぶ」）';
 
 function setup() {
   conf_(); sheet_(SH_CODE, C_HEAD); sheet_(SH_REC, R_HEAD).hideColumns(12); sheet_(SH_TIME, T_HEAD);
@@ -64,15 +65,30 @@ function conf_() {
   }
   if (!String(s.getRange('A4').getValue())) {
     s.getRange('A3:B3').setValues([['学級コードの期間', '1か月']]);
-    s.getRange('A4').setValue('学年（小1〜小6、中1、中2。空なら児童が選ぶ）');
     s.getRange('A5').setValue('単元の番号（ここまで出す。空なら全部）');
+  }
+  if (String(s.getRange('A4').getValue()) !== A4_) {
+    s.getRange('A4').setValue(A4_);
+    if (!String(s.getRange('B4').getValue()).trim()) s.getRange('B4').setValue('小5');
   }
   return ready_.conf = s;
 }
-/** 先生が決めた学年と単元。児童が学級コードを入れたとき、送ったときに伝える */
+/** 先生が決めた学年と単元。ゲームを開いたとき、学級コードを入れたとき、送ったときに伝える。シートを手で直した分は、10分以内に反映される */
 function grade_() {
-  const s = conf_();
-  return { gr: GRADES[String(s.getRange('B4').getValue()).trim()] || '', unit: Math.max(0, parseInt(s.getRange('B5').getValue(), 10) || 0) };
+  const hit = cache_().get('GRADE');
+  if (hit) return JSON.parse(hit);
+  const s = conf_(), v = String(s.getRange('B4').getValue()).trim(), free = v === FREE_;
+  const c = { gr: free ? '' : GRADES[v] || '5', unit: free ? 0 : Math.max(0, parseInt(s.getRange('B5').getValue(), 10) || 0), free: free ? 1 : 0 };
+  cache_().put('GRADE', JSON.stringify(c), 600);
+  return c;
+}
+/** 先生：学級の学年と単元を決める */
+function sgr_(q) {
+  const n = q.gr === '' ? FREE_ : Object.keys(GRADES).find(function (k) { return GRADES[k] === q.gr; });
+  if (!n || !int_(q.unit, 0, 99)) return { ok: false, err: 'bad' };
+  conf_().getRange('B4:B5').setValues([[n], [q.unit || '']]);
+  cache_().remove('GRADE');
+  return list_({});
 }
 
 function onOpen() { SpreadsheetApp.getUi().createMenu('漢字パンチ').addItem('漢字ごとの集計を更新', 'summary').addToUi(); }
@@ -109,6 +125,8 @@ function doPost(e) {
       case 'chk': { const u = codeOk_(q.k); return out_(u ? { ok: true, u: u, conf: grade_() } : badCode_()); }
       case 'pkc': return out_(pkc_(q));
       case 'pkg': return out_(pkg_(q));
+      case 'cfg': return out_({ ok: true, conf: grade_(), v: VERSION });
+      case 'sgr': return out_(teacher_(q, sgr_));
       case 'cmk': return out_(teacher_(q, cmk_));
       case 'list': return out_(teacher_(q, list_));
       case 'mk': return out_(mk_(q));
@@ -240,7 +258,7 @@ function list_(q) {
     Object.keys(d).forEach(function (w) { const y = a.w[w] = a.w[w] || [0, 0]; y[0] += d[w][0]; y[1] += d[w][1]; });
   });
   const r = Object.keys(m).map(function (b) { const a = m[b]; a.w = ng_(a.w).slice(0, 10); return a; });
-  return { ok: true, cur: { k: c.k, u: sec(c.u), per: period_() }, cs: cs, k: k, r: r, p: times_(k) };
+  return { ok: true, cur: { k: c.k, u: sec(c.u), per: period_() }, cs: cs, k: k, r: r, p: times_(k), conf: grade_() };
 }
 
 /* プレイ時間。端末は、まだ送っていない分を「日付ごとの秒数」で送る。IDで見分けるので、2回届いても増えない */
