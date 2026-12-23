@@ -231,7 +231,10 @@ const emsg=e=>EMSG[e]||'つながらなかったよ。少し待って、もう�
 async function applyConf(c){if(!c)return;const k=c.gr+'-'+c.unit;if(S.conf===k)return;S.conf=k;if(c.gr&&GOK.includes(c.gr)){try{await setGr(c.gr);S.unit=c.unit<=TANGEN[c.gr].length?c.unit:0;save();if(!$('home').hidden)home()}catch{}}}
 /** 1回遊ぶごとに、漢字ごとの正解・まちがいを記録に足す。バトルの勝ち負けは入れない */
 function log(m,g,u,w,l){const k={};for(const[x,ok]of l)(k[x]=k[x]||[0,0])[ok?0:1]++;KR.add(m,GN[g]+(u&&TANGEN[g]?` ${u}. ${TANGEN[g][u-1]} まで`:''),w,k)}
-KR.init({pre:'kpr-',api:API,page:(window.KP_URL||'').trim()||(/^https?:/.test(location.protocol)?location.href.split(/[?#]/)[0]:''),data:[KEY],used:()=>S.plays>0,conf:applyConf});
+/** 先生用：全ステージのクリア2とボス撃破、全部の動物と飾り。中学の問題はここで読みこむ */
+async function fullData(){for(const g of GOK){await loadGr(g);const n=Math.ceil(bank(g).filter(q=>q.u).length/10);for(let i=0;i<n;i++){S.clear[g+'-'+i]=2;S.bk[g+'-'+i]=S.bk[g+'-'+i]||1}}
+ S.own=DOUBUTSU.map((_,i)=>i);KAZARI.forEach((_,i)=>{S.item[i]=S.item[i]||1});S.medal=S.used+Math.max(wallet(),9999);save();home()}
+KR.init({full:fullData,pre:'kpr-',api:API,page:(window.KP_URL||'').trim()||(/^https?:/.test(location.protocol)?location.href.split(/[?#]/)[0]:''),data:[KEY],used:()=>S.plays>0,conf:applyConf});
 
 // ---- バトル（1人1台） ----
 const PC=['#ff4a3d','#2a8cff','#2fae5a','#f0a51e','#b05be0','#11a7a7'],CPU={1:['よわい',17],2:['ふつう',11],3:['つよい',7]};let RM=null,rmT=0;
