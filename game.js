@@ -24,7 +24,8 @@ const price=i=>i?Math.round((CFG.animal[0]+CFG.animal[1]*(i-1))/5)*5:0,wallet=()
  * メダルは、決めた学年より1つ下の学年で遊ぶごとに2割ずつ減らす（いちばん少なくて2割）。同じ学年と上の学年はそのまま。端数は S.mf にためて、次にまわす */
 const CK='kanjipunch_conf',okConf=c=>!!c&&(GOK.includes(c.gr)||c.gr===''&&!!c.free)&&Number.isInteger(c.unit),confOf=()=>{let c=null;try{c=JSON.parse(localStorage.getItem(CK)||'null')}catch{}return okConf(c)?c:{gr:GOK.includes(window.KP_GRADE)?window.KP_GRADE:'',unit:0}};
 let CONF=confOf();
-const rate=g=>CONF.gr?Math.max(2,10-2*Math.max(0,GOK.indexOf(CONF.gr)-GOK.indexOf(g)))/10:1,pay=(n,g)=>{const x=n*rate(g)+(S.mf||0),k=Math.floor(x+1e-6);S.mf=Math.max(0,Math.round((x-k)*10)/10);return k},rateT=g=>rate(g)<1?`メダル${rate(g)*10}割`:'';
+// gap：学級の学年より何年下か。AGAIN：同じ日に同じ字を書いた2回目からの割合（1つ下の学年まで。2つ下はその日はなし、3つ以上下は一度もらった字は次の日からもなし）
+const AGAIN=.6,gap=g=>CONF.gr?Math.max(0,GOK.indexOf(CONF.gr)-GOK.indexOf(g)):0,rate=g=>Math.max(2,10-2*gap(g))/10,pay=(n,g,r=rate(g))=>{const x=n*r+(S.mf||0),k=Math.floor(x+1e-6);S.mf=Math.max(0,Math.round((x-k)*10)/10);return k},rateT=g=>rate(g)<1?`メダル${rate(g)*10}割`:'';
 if(!S.own){S.own=[0];DOUBUTSU.forEach((_,i)=>{if(i&&S.medal>=Math.round(2250*(i/23)**1.75/5)*5)S.own.push(i)})} // 前の版で増えた動物はそのまま持っている
 const has=i=>S.own.includes(i),owned=()=>S.own.length,mine=()=>[...S.own].sort((a,b)=>a-b),cheap=()=>Math.min(...DOUBUTSU.map((_,i)=>has(i)?1e9:price(i)));
 let Q=[],filler=[];const pool=()=>Q.filter(q=>q.u>0&&(!S.unit||q.u<=S.unit)),kaku=q=>JIKEI[q.k].length;
@@ -146,7 +147,10 @@ $('ok').onclick=()=>{if(phase!=='play'||!ink.length||now)return;const r=Yomi.rea
 function hit(r){phase='anim';if(!q.miss)stat(q.k,1);q.ok=true;q.short=r.short||0;q.order=r.order>=0?`筆順は${r.order+1}画目からちがったよ`:r.back>=0?`${r.back+1}画目の向きが反対だったよ`:'';tools();say('');G.run++;q.got=medal();G.gain+=q.got;S.medal+=q.got;(G.B?G.B.done:G.done).push(q);save();status();word=wordPic(q,true);fx={t:0,k:G.B?(G.B.fin?'bko':'bhit'):'hit'}}
 function medal(){if(S.day.d!==today())S.day={d:today(),k:[]};const first=!S.day.k.includes(q.k),clean=!q.miss&&!q.order,weak=S.miss[q.k]>0&&S.md[q.k]!==today()&&clean&&G.mode!=='renshu';let m=0;
  if(q.miss)missed();else if(weak)S.miss[q.k]--; // 前に間違えた字のボーナスは、間違えた日の翌日から
- if(first){S.day.k.push(q.k);m=1;if(G.mode!=='renshu'&&clean)m+=weak?3:1}return pay(m,GR)}
+ const d=gap(GR),two=G.mode!=='renshu'&&clean;
+ if(d>=3){if((S.once||'').includes(q.k))return 0;S.once=(S.once||'')+q.k} // S.once：3つ以上下の学年で、もうメダルをもらった字
+ if(first){S.day.k.push(q.k);m=1;if(two)m+=weak?3:1;return pay(m,GR)}
+ return d<2?pay(two?2:1,GR,AGAIN):d>=3?pay(two?2:1,GR):0}
 const missed=()=>{S.miss[q.k]=Math.min(3,(S.miss[q.k]||0)+1);S.md[q.k]=today()};
 function lose(pass){if(!q.miss)stat(q.k,0);phase='anim';q.ok=false;q.pass=pass;G.run=0;if(G.mode==='kihon')G.life--;missed();(G.B?G.B.done:G.done).push(q);save();tools();status();fx={t:0,k:pass?'pass':'lose'}}
 $('pass').onclick=()=>{if(phase==='play')lose(true)};
@@ -242,7 +246,7 @@ async function loadConf(){useConf();if(!API||confAt&&performance.now()-confAt<6e
 /** 先生用の画面の「学級の学年」。kiroku.js から、画面をかき直すたびに呼ばれる */
 let TG=null;
 async function teaGrade(e,r,call){const c=r&&r.conf,on=okConf(c);if(on&&(CONF.gr!==c.gr||CONF.unit!==c.unit))applyConf(c);const v=TG||(on?c:CONF);if(v.gr&&!TANGEN[v.gr]){try{await loadGr(v.gr)}catch{}if(!e.isConnected)return}
- e.innerHTML=`<span class="nt">学級の学年</span><div class="rw">${GOK.map(g=>`<button data-g="${g}" aria-pressed="${g===v.gr}">${GN[g]}</button>`).join('')}<button data-g="" aria-pressed="${!v.gr}">児童が選ぶ</button></div>${v.gr?`<label class="nt">単元 <select><option value="0">全部</option>${TANGEN[v.gr].map((t,i)=>`<option value="${i+1}"${i+1===v.unit?' selected':''}>${i+1}. ${t} まで</option>`).join('')}</select></label>`:''}<button class="go" id="tgs">この学年にする</button><p class="nt">${v.gr?`${GN[v.gr]}と、それより上の学年では、メダルがそのままもらえます。1つ下がるごとに2割ずつ減ります（いちばん少なくて2割）。`:'どの学年で遊んでも、メダルは同じだけもらえます。'}児童の端末は、次にゲームを開いたときに変わります。児童が自分で学年を変えることもできます。</p>${on?TG?'<p>まだ保存していません。</p>':'':`<p class="nt">${r?'先生の受け取り口を新しくすると、ここで変えられます。':'変えるには、先生用コードを入れて「読みこむ」をおします。'}</p>`}`;
+ e.innerHTML=`<span class="nt">学級の学年</span><div class="rw">${GOK.map(g=>`<button data-g="${g}" aria-pressed="${g===v.gr}">${GN[g]}</button>`).join('')}<button data-g="" aria-pressed="${!v.gr}">児童が選ぶ</button></div>${v.gr?`<label class="nt">単元 <select><option value="0">全部</option>${TANGEN[v.gr].map((t,i)=>`<option value="${i+1}"${i+1===v.unit?' selected':''}>${i+1}. ${t} まで</option>`).join('')}</select></label>`:''}<button class="go" id="tgs">この学年にする</button><p class="nt">${v.gr?`${GN[v.gr]}と、それより上の学年では、メダルがそのままもらえます。1つ下がるごとに2割ずつ減ります（いちばん少なくて2割）。同じ字を同じ日にもう一度書くと、1つ下の学年までは6割、2つ下からは0です。3つ以上下の学年は、1つの字につき一度だけです。`:'どの学年で遊んでも、メダルは同じだけもらえます。'}児童の端末は、次にゲームを開いたときに変わります。児童が自分で学年を変えることもできます。</p>${on?TG?'<p>まだ保存していません。</p>':'':`<p class="nt">${r?'先生の受け取り口を新しくすると、ここで変えられます。':'変えるには、先生用コードを入れて「読みこむ」をおします。'}</p>`}`;
  $('tgs').disabled=!on||!TG;for(const b of e.querySelectorAll('[data-g]')){b.disabled=!on;b.onclick=()=>{TG={gr:b.dataset.g,unit:b.dataset.g===c.gr?c.unit:0,free:b.dataset.g?0:1};teaGrade(e,r,call)}}
  const s=e.querySelector('select');if(s){s.disabled=!on;s.onchange=()=>{TG={gr:v.gr,unit:+s.value,free:0};teaGrade(e,r,call)}}
  $('tgs').onclick=()=>{const t=TG;if(!t)return;$('tgs').disabled=true;call({a:'sgr',gr:t.gr,unit:t.unit},()=>{TG=null;return t.gr?`学級の学年を${GN[t.gr]}にしました。`:'学年は、児童が選ぶ形にしました。'})}}
