@@ -120,13 +120,13 @@ h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) 
 <div id="mdh" class="mdh" hidden role="dialog" aria-modal="true" aria-labelledby="mdhT"><div><h2 id="mdhT">メダルのもらい方</h2><p>メダルは、なかま（動物）をむかえるのと、ガチャ（1回10まい）に使えます。</p>
 <h3>漢字を書くともらえる</h3><table>
 <tr><th>その日はじめて書く字を正しく書く</th><td>1まい</td></tr>
-<tr><th>まちがえずに書けた（練習のぞく）</th><td>さらに1まい</td></tr>
-<tr><th>前にまちがえた字を、まちがえずに書けた（まちがえた次の日から）</th><td>さらに3まい（上の1まいのかわり）</td></tr>
+<tr><th>まちがえずに、正しい筆順で書けた（練習のぞく）</th><td>さらに1まい</td></tr>
+<tr><th>前にまちがえた字を、まちがえずに、正しい筆順で書けた（まちがえた次の日から。練習のぞく）</th><td>さらに3まい（上の1まいのかわり）</td></tr>
 <tr><th>同じ日に同じ字をもう一度書く</th><td>上の6割（1つ下の学年まで）。2つ下の学年では、その日はもうもらえない</td></tr></table>
 <h3>そのほか</h3><table>
 <tr><th>そのステージのボスをはじめてたおす</th><td>10まい</td></tr>
 <tr><th>はじめてクリア2（全問正解でクリア）</th><td>5まい</td></tr>
 <tr><th>チャレンジで自己ベストを更新</th><td>5まい</td></tr>
-<tr><th>友だちとのバトルで3問以上正解（CPUとはなし）</th><td>5まい（1日3回まで）</td></tr></table>
+<tr><th>友だちとのバトルで3問以上正解（CPUとはなし）</th><td>5まい（1日3回まで）。バトル中は、1字ごとのメダルはなし</td></tr></table>
 <h3>学年によるちがい</h3><p>学級の学年より1つ下の学年で遊ぶごとに、2割ずつ減ります（いちばん少なくて2割）。自分の学年と上の学年はそのままです。3つ以上下の学年では、一度メダルをもらった字は、次からはもらえません。</p>
 <p class="nt">減って半端になった分はためておき、次にもらうときに足します。</p><button class="x" id="mdhX">とじる</button></div></div><script>(()=>{const d=document.getElementById('mdh'),b=document.getElementById('mdhB');b.onclick=()=>{if(window.mdhFill)mdhFill();d.hidden=false};document.getElementById('mdhX').onclick=()=>{d.hidden=true};d.onclick=e=>{if(e.target===d)d.hidden=true};addEventListener('keydown',e=>{if(e.key==='Escape')d.hidden=true})})()</script></body></html>
