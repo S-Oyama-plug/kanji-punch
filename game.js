@@ -16,7 +16,7 @@ const S0={tm:{},bc:'2',medal:0,char:0,star:{},best:{},miss:{},day:{d:'',k:[]},pl
 let S=JSON.parse(JSON.stringify(S0));
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
 for(const k in S.star)S.clear[k]=Math.max(S.clear[k]||0,S.star[k]>1?2:1);S.star={}; // 前の版の星を、クリア1・2に移す
-const raw=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},save=()=>{S.t=Date.now();dirty=true;raw()};
+const raw=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},save=()=>{S.t=Date.now();raw()};
 const stat=(k,ok)=>{const a=S.tm[k]=S.tm[k]||[0,0];a[ok?0:1]++}; // 漢字ごとの正解とまちがいの数
 const today=()=>{const d=new Date;return`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
 const price=i=>i?Math.round((CFG.animal[0]+CFG.animal[1]*(i-1))/5)*5:0,wallet=()=>S.medal-S.used;
@@ -49,8 +49,8 @@ const pic={};function animal(i,pose,eq=S.eq){const k=i+pose+JSON.stringify(eq);i
 
 // ---- はじめの画面 ----
 const cards=$('cards');let home0=0;
-function home(){leave();syncSoon();netMark();G=null;phase='';show('home');home0++;Course.world((S.plays+home0)%5,true);Course.want=1;const o=owned(),nx=o<DOUBUTSU.length?cheap():0,w=wallet();if(!has(S.char))S.char=0;animal(S.char,'n');
- $('medal').innerHTML=`<i class="md"></i><strong>${w}</strong>まい<br>${!nx?'なかまが全員そろった！':w>=nx?'新しいなかまをむかえられる！':`あと${nx-w}まいで新しいなかま`}<div class="bar"><i style="width:${nx?Math.min(100,w/nx*100):100}%"></i></div>`;
+function home(){leave();KR.mark();G=null;phase='';show('home');home0++;Course.world((S.plays+home0)%5,true);Course.want=1;const o=owned(),nx=o<DOUBUTSU.length?cheap():0,w=wallet();if(!has(S.char))S.char=0;animal(S.char,'n');
+ $('medal').innerHTML=`<i class="md"></i><strong>${w}</strong>まい<br>${!nx?'なかまが全員そろった！':w>=nx?'新しいなかまをむかえられる！':`あと${nx-w}まいで新しいなかま`}<div class="bar"><i style="width:${nx?Math.min(100,w/nx*100):100}%"></i></div><small id="ptm">${KR.timeText()}</small>`;
  $('grade').innerHTML=Object.entries(GN).map(([k,n])=>`<button data-g="${k}" ${k===GR?'aria-pressed="true"':GOK.includes(k)?'':'disabled title="じゅんび中"'}>${n}</button>`).join('');$('unit').value=S.unit;$('zooB').textContent=`${o}/${DOUBUTSU.length}`;$('gaB').textContent=`${kinds()}/${KAZARI.length-1}`;
  const b=S.best[GR+'-'+S.unit];$('bestTxt').textContent='5分で何問書けるか、自己ベストに挑戦。'+(b?`いまのベストは${b}問。`:'');for(const g of['speed','snd'])for(const c of $(g).children)c.setAttribute('aria-pressed',c.dataset.v===S[g])}
 // 学年を切りかえる。中学の問題と字のデータは、選んだ時に読みこむ
@@ -155,7 +155,7 @@ function finish(clear){const g=G,m=g.mode,B=g.B;if(B)g.done=g.done.concat(B.done
  if(m==='chal'){const end=g.time<=0,k=GR+'-'+S.unit,b=S.best[k]||0;t=`${ok}問 正解！`;if(end&&ok>b){S.best[k]=ok;S.medal+=5;g.gain+=5;t='自己ベスト更新！';s=`<b>${ok}問</b> 正解${b?`（前は${b}問）`:''}　`}else s=(end?'':'途中でやめたので、ベストには残りません　')+(b?`ベスト ${b}問　`:'')}
  else if(m==='kihon'){t=clear?'ボス撃破！':g.life<=0?(B?'ボスに負けた…':'また挑戦しよう！'):'ここまで！';if(clear){const k=GR+'-'+g.stage,st=g.cont||g.done.some(d=>!d.ok)?1:2,o=S.clear[k]||0;S.clear[k]=Math.max(o,st);if(st===2&&o<2){S.medal+=5;g.gain+=5;t='クリア2 達成！'}const n0=S.bk[k]||0;S.bk[k]=n0+1;if(!n0){S.medal+=CFG.firstKill;g.gain+=CFG.firstKill}bossC=`<div class="bc">${bossSvg(g.stage)}<b class="t">撃破</b>${B.n}<br><small>${n0?`${n0+1}回目の撃破`:`初撃破！ <i class="md"></i>+${CFG.firstKill}`}　たおしたボス ${Object.keys(S.bk).filter(x=>x.startsWith(GR+'-')).length}/${Math.ceil(Q.filter(o=>o.u).length/10)}</small></div>`;s=`ステージ${g.stage+1} <b>クリア${S.clear[k]}</b>　`+(S.clear[k]<2?'全問正解でクリア2になるよ　':'')}else s=`${ok}問 正解　`}
  else t=clear?'練習終了！':'ここまで！';
- save();syncSoon();G=null;fx=null;word=null;$('pop').innerHTML='';show('end');if(clear||m==='chal'){snd.end();Course.warp=1}Course.want=1;$('ttl').innerHTML=clear||m==='chal'?[...t].map((c,i)=>`<span style="color:${HUE[(i*2+6)%10]}">${c}</span>`).join(''):t;$('sum').innerHTML=`${s}<i class="md"></i>+${g.gain}（いま ${wallet()}まい）`;
+ save();log({kihon:'s',chal:'c',renshu:'p'}[m],GR,S.unit,m==='kihon'?clear?g.cont||g.done.some(d=>!d.ok)?1:2:3:0,g.done.map(d=>[d.k,d.ok&&!d.miss]));G=null;fx=null;word=null;$('pop').innerHTML='';show('end');if(clear||m==='chal'){snd.end();Course.warp=1}Course.want=1;$('ttl').innerHTML=clear||m==='chal'?[...t].map((c,i)=>`<span style="color:${HUE[(i*2+6)%10]}">${c}</span>`).join(''):t;$('sum').innerHTML=`${s}<i class="md"></i>+${g.gain}（いま ${wallet()}まい）`;
  const can=!g.could&&owned()<DOUBUTSU.length&&wallet()>=cheap();$('got').innerHTML=bossC+(can?'<div>メダルがたまって、新しいなかまをむかえられるよ！</div>':'');
  const ng=d=>!d.ok||d.miss||d.order,seen={};for(const d of g.done)if(!seen[d.k]||ng(d))seen[d.k]=d;const L=Object.values(seen).sort((a,b)=>!!ng(b)-!!ng(a)),W=L.filter(ng),L_=[];if(B&&!clear)L_.push(['ボスから再挑戦',()=>start('kihon',g.stage,null,true)]);
  if(m==='kihon'&&clear&&(g.stage+1)*10<pool().length)L_.push(['次のステージ',()=>start('kihon',g.stage+1)]);if(!g.custom)L_.push([m==='kihon'&&!clear?'もう一度挑戦':'もう一度',()=>start(m,g.stage)]);if(W.length)L_.push([`もう少しの${W.length}字を練習`,()=>start('renshu',g.stage,W.map(d=>Q.find(o=>o.k===d.k)||d))]);if(can)L_.push(['なかまをえらぶ',zoo]);L_.push(['はじめの画面へ',home]);
@@ -163,7 +163,7 @@ function finish(clear){const g=G,m=g.mode,B=g.B;if(B)g.done=g.done.concat(B.done
  $('list').innerHTML=L.map(d=>`<li>${d.y}<strong>${d.w.replace(d.k,`<i>${d.k}</i>`)}</strong>${ng(d)?`<span class="ng">${[!d.ok&&'書けなかった',d.miss&&`まちがい ${d.miss}回`,d.order&&'筆順ちがい'].filter(Boolean).join('<br>')}</span>`:'一回で正解'}</li>`).join('')}
 let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const s=size;layout();if(BT)return;if(G&&q&&s!==size){const k=ink;write();ink=k;paint();tools()}},150)});
 function loop(t){const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;
- if(!document.hidden&&$('pause').hidden){if(BT)tickB(dt);if(G&&phase==='play'){const w=now||ink.length&&t-lastInk<CFG.idle*1000;if(G.mode==='chal'){G.time-=dt;clock();if(G.time<=0&&!now&&!ink.length){finish()}}
+ if(!document.hidden&&$('pause').hidden){if(BT){tickB(dt);if(BT&&BT.on&&!BT.over&&BT.p[0].st==='write')KR.tick(dt)}if(G&&phase==='play'){KR.tick(dt);const w=now||ink.length&&t-lastInk<CFG.idle*1000;if(G.mode==='chal'){G.time-=dt;clock();if(G.time<=0&&!now&&!ink.length){finish()}}
    if(G&&G.mode!=='renshu'){q.x+=dt*(w?CFG.slow:1)/((CFG.base+kaku(q)*CFG.perStroke)*S.speed*CFG.level[lvOf()]*(G.B?.ang?.82:1));if(q.x>=1){q.x=1;lose()}}else if(G)q.x=Math.min(.55,q.x+dt*.1)}
   Course.draw(dt,fore)}
  requestAnimationFrame(loop)}
@@ -223,35 +223,15 @@ $('gp').onclick=()=>{wake();if(S.medal-S.used<CFG.gacha)return;S.used+=CFG.gacha
 const gnext=()=>{$('gres').hidden=true;if(kinds()===LAST&&!S.item[LAST]){S.item[LAST]=1;save();gacha();gshow(LAST,true)}else gacha()};
 $('gwear').onclick=()=>{wear(gGot,true);gnext()};$('gclose').onclick=gnext;
 
-// ---- 学級コードで入る・記録を送る ----
-const API=(window.KP_API||'').trim(),LK='kanjipunch_login',GK='kanjipunch_guest';let LG=null,syT=0,syBusy=false,dirty=false;try{LG=JSON.parse(localStorage.getItem(LK)||'null')}catch{}
+// ---- 記録・プレイ時間・パスキー（kiroku.js。漢字ビームと同じしくみ） ----
+const API=(window.KP_API||'').trim();
 const api=async o=>{const c=new AbortController,t=setTimeout(()=>c.abort(),20000);try{const r=await fetch(API,{method:'POST',body:JSON.stringify(o),signal:c.signal});return await r.json()}finally{clearTimeout(t)}};
-const me=()=>({c:LG.c,n:LG.n,p:LG.p});
-const EMSG={code:'学級コードがちがうよ。',pw:'絵のあいことばがちがうよ。',locked:'何回もまちがえたので、5分待ってね。',bad:'入れた文字をたしかめてね。',room:'その番号の部屋が見つからないよ。',full:'部屋がいっぱいだよ。',started:'もう始まっている部屋だよ。',alone:'友達が入るまで待ってね。',busy:'こみ合っているよ。少し待ってね。'};
+const EMSG={bad:'入れた文字をたしかめてね。',room:'その番号の部屋が見つからないよ。',full:'部屋がいっぱいだよ。',started:'もう始まっている部屋だよ。',alone:'友達が入るまで待ってね。',busy:'こみ合っているよ。少し待ってね。'};
 const emsg=e=>EMSG[e]||'つながらなかったよ。少し待って、もう一度ためしてね。';
-function sumOf(){const v=Object.values(S.clear),tm=S.tm||{};return{plays:S.plays,ok:Object.values(tm).reduce((a,b)=>a+b[0],0),c1:v.length,c2:v.filter(x=>x>1).length,boss:Object.keys(S.bk).length,best:Math.max(0,...Object.values(S.best)),medal:wallet(),total:S.medal,own:owned(),item:Object.keys(S.item).length,weak:Object.entries(tm).filter(([,b])=>b[1]).sort((a,b)=>b[1][1]/(b[1][0]+b[1][1])-a[1][1]/(a[1][0]+a[1][1])||b[1][1]-a[1][1]).slice(0,10).map(a=>a[0]).join('')}}
-const syncSoon=(ms=2500)=>{if(!API||!LG||!dirty)return;clearTimeout(syT);syT=setTimeout(sync,ms+Math.random()*1500)}; // 同時に終わっても、送る時刻をずらす
-async function sync(){if(syBusy||!LG||!dirty)return;syBusy=true;dirty=false;let r;try{r=await api({a:'save',...me(),data:S,sum:sumOf()})}catch{}syBusy=false;if(r?.ok){LG.bad=0;applyConf(r.conf)}else{dirty=true;if(r?.err==='pw'||r?.err==='code'){LG.bad=1}else syncSoon(30000)}netMark()}
 async function applyConf(c){if(!c)return;const k=c.gr+'-'+c.unit;if(S.conf===k)return;S.conf=k;if(c.gr&&GOK.includes(c.gr)){try{await setGr(c.gr);S.unit=c.unit<=TANGEN[c.gr].length?c.unit:0;save();if(!$('home').hidden)home()}catch{}}}
-function netMark(){const e=$('net');e.hidden=!API;e.textContent=!LG?'学級コードで入る':LG.bad?`${LG.n}番　もう一度入ってね`:`${LG.n}番　${dirty?'記録を送る前':'記録ずみ'}`}
-addEventListener('online',()=>syncSoon(500));addEventListener('visibilitychange',()=>{if(document.hidden&&dirty&&!syBusy)sync()});
-const load=d=>{S={...JSON.parse(JSON.stringify(S0)),...d};S.own=S.own||[0]};
-let pin=[];const PINS=12;
-function login(){const L=$('login');L.hidden=false;pin=[];if(LG&&!LG.bad){L.innerHTML=`<div><h2 class="t">${LG.n}番</h2><p>学級コード ${esc(LG.c)} で入っています。</p><button class="go" id="lx">とじる</button><button id="lo">ほかの人にかわる</button></div>`;$('lx').onclick=()=>L.hidden=true;$('lo').onclick=async()=>{$('lo').disabled=true;if(dirty){await sync();if(dirty){$('lo').textContent='記録を送れないので、まだかわれないよ';return}}LG=null;localStorage.removeItem(LK);let g={};try{g=JSON.parse(localStorage.getItem(GK)||'{}')}catch{}load(g);raw();L.hidden=true;await setGr(S.gr).catch(()=>{});home()};return}
- L.innerHTML=`<div><h2 class="t">学級コードで入る</h2><p>記録が先生にとどいて、ほかのタブレットでも続きから遊べるよ。</p><div class="lf"><label>学級コード<input id="lc" autocomplete="off" autocapitalize="characters" maxlength="12" value="${esc(LG?.c||'')}"></label><label>出席番号<input id="ln" type="number" inputmode="numeric" min="1" max="99" value="${LG?.n||''}"></label></div><p>絵のあいことば（3つ、じゅんばんにおす）　<b id="lp">○○○</b></p><div class="pins">${DOUBUTSU.slice(0,PINS).map((d,i)=>`<button data-i="${i}">${doubutsuE(i)}</button>`).join('')}</div><p id="lm" role="status"></p><div class="row2"><button class="go" id="lg" disabled>入る</button><button id="lx">やめる</button></div></div>`;
- const up=()=>{$('lp').textContent='●'.repeat(pin.length)+'○'.repeat(3-pin.length);$('lg').disabled=pin.length<3||!$('lc').value.trim()||!$('ln').value};$('lc').oninput=$('ln').oninput=up;$('lx').onclick=()=>L.hidden=true;
- L.querySelector('.pins').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;if(pin.length===3)pin=[];pin.push(+b.dataset.i);up()};
- let nw=false,first='';$('lg').onclick=async()=>{const o={c:$('lc').value.trim().toUpperCase(),n:+$('ln').value,p:pin.join('-')},b=$('lg');if(nw&&first!==o.p){$('lm').textContent='1回目とちがうよ。もう一度、同じ絵を3つえらんでね。';nw=false;first='';pin=[];up();return}b.disabled=true;$('lm').textContent='たしかめています…';let r;try{r=await api({a:'login',...o,nw})}catch{}
-  if(r?.ok){LG=o;try{localStorage.setItem(LK,JSON.stringify(LG))}catch{}enter(r);L.hidden=true;return}
-  if(r?.err==='new'){nw=true;first=o.p;pin=[];up();$('lm').textContent='はじめてだね。わすれないように、もう一度同じ絵を3つえらんで「入る」をおしてね。';return}nw=false;$('lm').textContent=emsg(r?.err);pin=[];up()}}
-const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-// 入った時：同じ人の記録なら新しいほう、ちがう人なら先生のところにある記録を使う
-async function enter(r){const id=LG.c+'-'+LG.n;let d=null;try{d=r.data?JSON.parse(r.data):null}catch{}if(S.who===id){if(d&&(d.t||0)>(S.t||0))load(d);else dirty=true}else{if(!S.who)try{localStorage.setItem(GK,JSON.stringify(S))}catch{}if(d)load(d);else{if(S.who)load({});dirty=true}}S.who=id;S.conf='';raw();await setGr(S.gr).catch(()=>{});await applyConf(r.conf);home();syncSoon(500)}
-$('net').onclick=login;
-// ---- 違う端末で開く（QRコード） ----
-const PAGE=(window.KP_URL||'').trim()||(/^https?:/.test(location.protocol)?location.href.split(/[?#]/)[0]:'');$('qb').hidden=!PAGE;
-$('qb').onclick=()=>{const Q=$('qr'),q=qrcode(0,'M');q.addData(PAGE);q.make();Q.innerHTML=`<div><h2 class="t">違う端末で開く</h2><p>開きたい端末のカメラで、このQRコードを読みとってね。</p>${q.createSvgTag({cellSize:8,margin:32,scalable:true})}<p id="qu">${esc(PAGE)}</p><p>${window.KP_NOTE?esc(window.KP_NOTE):API?'続きから遊ぶときは、開いた端末でも同じ学級コードで入ってね。':'メダルや記録は、端末ごとに別々になるよ。'}</p><button class="go" id="qx">とじる</button></div>`;Q.hidden=false;$('qx').onclick=()=>{Q.hidden=true;$('qb').focus()};$('qx').focus()};
-$('qr').onclick=e=>{if(e.target===$('qr'))$('qr').hidden=true};
+/** 1回遊ぶごとに、漢字ごとの正解・まちがいを記録に足す。バトルの勝ち負けは入れない */
+function log(m,g,u,w,l){const k={};for(const[x,ok]of l)(k[x]=k[x]||[0,0])[ok?0:1]++;KR.add(m,GN[g]+(u&&TANGEN[g]?` ${u}. ${TANGEN[g][u-1]} まで`:''),w,k)}
+KR.init({pre:'kpr-',api:API,page:(window.KP_URL||'').trim()||(/^https?:/.test(location.protocol)?location.href.split(/[?#]/)[0]:''),data:[KEY],used:()=>S.plays>0,conf:applyConf});
 
 // ---- バトル（1人1台） ----
 const PC=['#ff4a3d','#2a8cff','#2fae5a','#f0a51e','#b05be0','#11a7a7'],CPU={1:['よわい',17],2:['ふつう',11],3:['つよい',7]};let RM=null,rmT=0;
@@ -267,7 +247,7 @@ const bmsg=t=>$('bmsg').textContent=t;
 // 端末ごとの合いかぎ。名前や番号ではなく、入り直した時に同じ人とわかるようにするだけ
 const GID=(()=>{let g='';try{g=localStorage.getItem('kanjipunch_gid')||''}catch{}if(!/^[a-z0-9]{16}$/.test(g)){g=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>(x%36).toString(36)).join('');try{localStorage.setItem('kanjipunch_gid',g)}catch{}}return g})();
 const nameOf=o=>o.n?`${o.n}番`:DOUBUTSU[o.ch]?.n||'友達';
-async function room(o){bmsg('つないでいます…');$('bmk').disabled=$('bjn').disabled=true;let r;try{r=await api({...o,...(LG?me():{}),id:GID})}catch{}$('bmk').disabled=$('bjn').disabled=false;if(!r?.ok){bmsg(r?.err==='bad'&&!LG?'先に学級コードで入ってね。':emsg(r?.err));return}RM={...(r.slot===0?bgr():{}),r:r.r,slot:r.slot,k:r.k,co:!!r.co,min:r.min,off:0,last:null};lobby()}
+async function room(o){bmsg('つないでいます…');$('bmk').disabled=$('bjn').disabled=true;let r;try{r=await api({...o,n:KR.rec()?.b||0,id:GID})}catch{}$('bmk').disabled=$('bjn').disabled=false;if(!r?.ok){bmsg(emsg(r?.err));return}RM={...(r.slot===0?bgr():{}),r:r.r,slot:r.slot,k:r.k,co:!!r.co,min:r.min,off:0,last:null};lobby()}
 $('bmk').onclick=()=>{wake();room({a:'mk',co:S.bm==='co',min:+S.bt})};$('bjn').onclick=()=>{wake();const r=$('brm').value.replace(/[^0-9]/g,'');if(r.length!==4)return bmsg('4けたの番号を入れてね。');room({a:'jn',r})};
 function leave(){clearTimeout(rmT);RM=null}
 // 始まる前、部屋を作った人は ko の欄で「学年×1000＋単元」を知らせる（始まったあとは、相手をたおした時刻）
@@ -336,7 +316,7 @@ function foreB(c,dt){const b=BT,port=innerHeight>innerWidth,sz=Math.min(A.h*(por
 function endB(quit){const b=BT,m=b.p[0],cpu=!!b.cpu;for(const p of b.p)p.seen=p.dmg;const o=b.co?total():null;leave();BT=null;wide(GR);coins=[];let g=0;if(!quit&&!cpu&&m.ok>=3){if(S.bday.d!==today())S.bday={d:today(),n:0};if(S.bday.n<3){S.bday.n++;g=5;S.medal+=5}}
  let t,s='';if(b.co){const v=S.boss[b.min]||0;t=quit?'ここまで！':`${o.k}体 たおした！`;if(!quit&&!cpu){s=o.k>v?'<b>ベスト更新！</b>　':v?`${b.min}分のベスト ${v}体　`:'';S.boss[b.min]=Math.max(v,o.k)}}
  else{const y=b.p[1],kx=m.dmg>=b.max?m.ko||1e9:Infinity,ky=y.dmg>=b.max?y.ko||1e9:Infinity,w=kx!==ky?(kx<ky?1:-1):Math.sign(m.dmg-y.dmg);t=quit?'ここまで！':w>0?'勝った！':w<0?'負けた…':'引き分け！'}
- save();show('end');syncSoon();Course.want=1;$('ttl').textContent=t;$('sum').innerHTML=`${s}自分 ${m.ok}問 正解${g?`　<i class="md"></i>+${g}`:''}`;$('got').innerHTML=b.p.map(p=>`<div style="border-color:${p.col}">${doubutsuE(p.c,p.eq)}${p.name}　${p.ok}問</div>`).join('');
+ save();log(b.co?'o':'v',b.gr||GR,b.gr?b.unit:S.unit,0,m.log.map(l=>[l.q.k,l.ok&&!l.m]));show('end');Course.want=1;$('ttl').textContent=t;$('sum').innerHTML=`${s}自分 ${m.ok}問 正解${g?`　<i class="md"></i>+${g}`:''}`;$('got').innerHTML=b.p.map(p=>`<div style="border-color:${p.col}">${doubutsuE(p.c,p.eq)}${p.name}　${p.ok}問</div>`).join('');
  const B=[['もう一度',bset],['はじめの画面へ',home]];$('eb').replaceChildren(...B.map(([n,f],i)=>{const e=document.createElement('button');e.textContent=n;e.onclick=f;if(!i)e.className='go';return e}));
  $('list').innerHTML=m.log.filter(l=>!l.ok||l.m).map(l=>`<li>${l.q.y}<strong>${l.q.w.replace(l.q.k,`<i>${l.q.k}</i>`)}</strong><span class="ng">${l.ok?`まちがい ${l.m}回`:'パス'}</span></li>`).join('')}
 
