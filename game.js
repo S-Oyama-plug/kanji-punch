@@ -24,6 +24,8 @@ const price=i=>i?Math.round((CFG.animal[0]+CFG.animal[1]*(i-1))/5)*5:0,wallet=()
  * メダルは、決めた学年より1つ下の学年で遊ぶごとに2割ずつ減らす（いちばん少なくて2割）。同じ学年と上の学年はそのまま。端数は S.mf にためて、次にまわす */
 const CK='kanjipunch_conf',okConf=c=>!!c&&(GOK.includes(c.gr)||c.gr===''&&!!c.free)&&Number.isInteger(c.unit),confOf=()=>{let c=null;try{c=JSON.parse(localStorage.getItem(CK)||'null')}catch{}return okConf(c)?c:{gr:GOK.includes(window.KP_GRADE)?window.KP_GRADE:'',unit:0}};
 let CONF=confOf();
+// トップ画面に学級の学年を出す（決まっていなければ出さない）
+const grdShow=()=>{const e=$('grd');if(!e)return;e.hidden=!CONF.gr;e.textContent=CONF.gr?GN[CONF.gr]+(/^[1-6]$/.test(CONF.gr)?'生':''):''};
 // gap：学級の学年より何年下か。AGAIN：同じ日に同じ字を書いた2回目からの割合（1つ下の学年まで。2つ下はその日はなし、3つ以上下は一度もらった字は次の日からもなし）
 const AGAIN=.6,gap=g=>CONF.gr?Math.max(0,GOK.indexOf(CONF.gr)-GOK.indexOf(g)):0,rate=g=>Math.max(2,10-2*gap(g))/10,pay=(n,g,r=rate(g))=>{const x=n*r+(S.mf||0),k=Math.floor(x+1e-6);S.mf=Math.max(0,Math.round((x-k)*10)/10);return k},rateT=g=>rate(g)<1?`メダル${rate(g)*10}割`:'';
 if(!S.own){S.own=[0];DOUBUTSU.forEach((_,i)=>{if(i&&S.medal>=Math.round(2250*(i/23)**1.75/5)*5)S.own.push(i)})} // 前の版で増えた動物はそのまま持っている
@@ -56,7 +58,7 @@ const pic={};function animal(i,pose,eq=S.eq){const k=i+pose+JSON.stringify(eq);i
 // ---- はじめの画面 ----
 const cards=$('cards');let home0=0;
 function home(){leave();KR.mark();setTimeout(loadConf);G=null;phase='';show('home');home0++;Course.world((S.plays+home0)%5,true);Course.want=1;const o=owned(),nx=o<DOUBUTSU.length?cheap():0,w=wallet();if(!has(S.char))S.char=0;animal(S.char,'n');
- $('medal').innerHTML=`<i class="md"></i><strong>${w}</strong>まい<br>${!nx?'なかまが全員そろった！':w>=nx?'新しいなかまをむかえられる！':`あと${nx-w}まいで新しいなかま`}<div class="bar"><i style="width:${nx?Math.min(100,w/nx*100):100}%"></i></div><small id="ptm">${KR.timeText()}</small>`;
+ grdShow();$('medal').innerHTML=`<i class="md"></i><strong>${w}</strong>まい<br>${!nx?'なかまが全員そろった！':w>=nx?'新しいなかまをむかえられる！':`あと${nx-w}まいで新しいなかま`}<div class="bar"><i style="width:${nx?Math.min(100,w/nx*100):100}%"></i></div><small id="ptm">${KR.timeText()}</small>`;
  $('grade').innerHTML=Object.entries(GN).map(([k,n])=>`<button data-g="${k}" ${k===GR?'aria-pressed="true"':GOK.includes(k)?'':'disabled title="じゅんび中"'}>${n}</button>`).join('');$('grl').textContent='学年'+(rate(GR)<1?`（${rateT(GR)}）`:'');$('unit').value=S.unit;$('zooB').textContent=`${o}/${DOUBUTSU.length}`;$('gaB').textContent=`${kinds()}/${KAZARI.length-1}`;
  const b=S.best[GR+'-'+S.unit];$('bestTxt').textContent='5分で何問書けるか、自己ベストに挑戦。'+(b?`いまのベストは${b}問。`:'');for(const g of['speed','snd'])for(const c of $(g).children)c.setAttribute('aria-pressed',c.dataset.v===S[g])}
 // 学年を切りかえる。中学の問題と字のデータは、選んだ時に読みこむ
