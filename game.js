@@ -82,7 +82,7 @@ function pickStage(i){const P=pool(),part=P.slice(i*10,i*10+10),old=shuffle(P.sl
  for(const o of[...old,...shuffle(filler)])if(L.length<10&&!L.some(p=>p.k===o.k))L.push(o);for(let j=0,n=L.length;L.length<10;j++)L.push({...L[j%n]});return L.sort((a,b)=>kaku(a)-kaku(b))}
 function start(mode,stage=0,list=null,fb=false){coins=[];$('warn').hidden=true;let L=list||(mode==='chal'?[]:pickStage(stage));
  if(mode==='chal'){const P=pool();while(L.length<150)L=L.concat(P.map(o=>[kaku(o)+Math.random()*9,o]).sort((a,b)=>a[0]-b[0]).map(o=>o[1]));if(P.length<10)L=shuffle([...P,...filler]).concat(L)}
- G={mode,stage,custom:!!list,L:L.map(o=>({...o,miss:0})),n:0,life:CFG.life,time:CFG.chal,swap:true,done:[],gain:0,run:0,could:wallet()>=cheap(),lv:-1};S.plays++;save();show('game');$('pause').hidden=true;$('ans').hidden=true;
+ G={mode,stage,custom:!!list,L:L.map(o=>({...o,miss:0})),n:0,life:CFG.life,time:CFG.chal,swap:true,done:[],gain:0,run:0,could:wallet()>=cheap(),lv:-1};S.plays++;save();ALOG.log('kanji-punch',mode==='chal'?'チャレンジ':mode==='renshu'?'練習':'ステージ',(GN[GR]||'')+(S.unit?` 単元${S.unit}まで`:'')+(mode==='kihon'&&!list?` ステージ${stage+1}`:'')+(list?' まちがえた漢字':''));show('game');$('pause').hidden=true;$('ans').hidden=true;
  $('pass').hidden=$('swap').hidden=mode==='renshu';$('tag').textContent=mode==='chal'?'チャレンジ':mode==='renshu'?'練習':`ステージ ${stage+1}`;animal(S.char,'n');animal(S.char,'p');if(fb){G.cont=true;startBoss()}else next()}
 const okN=()=>G.done.filter(d=>d.ok).length,lvOf=()=>G.mode==='kihon'?(G.n===9?3:G.n/3|0):G.mode==='chal'?Math.min(3,okN()/5|0):0,wOf=l=>G.mode==='kihon'?(l===3?5:(G.stage+l)%5):G.mode==='chal'?(okN()/5|0)%6:G.stage%5;
 function status(){const m=G.mode,p=phase!=='play';$('trk').innerHTML=m==='chal'?`<span style="color:#17131f;padding:0 6px">正解 ${okN()}問</span>`:(m==='kihon'?G.L.slice(0,9):G.L).map((_,i)=>{const d=G.done[i]||(G.cont?{ok:true}:null);return`<i style="--h:${HUE[i%10]}" class="${d?(d.ok?'on':'ng'):i===G.n?'now':''}">${i+1}</i>`}).join('')+(m==='kihon'?`<i class="bo${G.B?' now':''}">ボス</i>`:'');bhud();
@@ -270,7 +270,7 @@ const total=()=>{let d=BT.p.reduce((a,p)=>a+p.seen,0),k=0;for(;d>=cbHp(k,BT.p.le
 function battleQ(g,u){const A=g?bank(g):null,P=A?A.filter(q=>q.u>0&&(!u||q.u<=u)):pool(),F=A?A.filter(q=>!q.u):filler;let L=[];while(L.length<160)L=L.concat(P.length<10?shuffle([...P,...F]):P.map(q=>[kaku(q)+Math.random()*9,q]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]));wide(g||GR);return L}
 const grText=(g,u)=>GN[g]+(u&&TANGEN[g]?`「${TANGEN[g][u-1]}」まで`:'');
 function startB(o){
- S.plays++;save();TEKI.forEach((_,i)=>teki(i));const ord=[o.slot,...o.p.map((_,i)=>i).filter(i=>i!==o.slot)];
+ S.plays++;save();ALOG.log('kanji-punch',(o.cpu?'CPUと':'友だちと')+(o.co?'協力':'対戦'),(GN[o.gr||GR]||'')+(o.unit?` 単元${o.unit}まで`:'')+` ${o.min}分`);TEKI.forEach((_,i)=>teki(i));const ord=[o.slot,...o.p.map((_,i)=>i).filter(i=>i!==o.slot)];
  BT={gr:o.gr||'',unit:o.unit||0,rdy:false,co:o.co,min:o.min,time:o.min*60,at:o.at,net:o.net||null,cpu:o.cpu||null,on:false,over:false,kill:0,fxs:[],in:0,hit:0,p:ord.map((i,j)=>({i:j,s:i,col:PC[i],n:o.p[i].n,name:o.p[i].name||(j?nameOf(o.p[i]):'自分'),c:j?(o.p[i].ch??1):S.char,eq:j?(o.p[i].eq||{}):S.eq,dmg:0,seen:0,ok:0,run:0,ko:0,t:0,a:null,hurt:0,log:[],q:null,k:0,ink:[],now:null,bad:[],pen:false,st:'wait'}))};
  if(BT.gr){const b=BT;loadGr(b.gr).then(()=>b.rdy=true,()=>{})}
  BT.max=BT.co?0:o.min*6+2;for(const p of BT.p)for(const k of['n','p'])animal(p.c,k,p.eq);if(BT.cpu)BT.cn=BT.cpu[1];
