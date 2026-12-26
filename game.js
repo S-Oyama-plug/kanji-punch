@@ -70,7 +70,7 @@ const hm=()=>['kihon','chal','renshu','battle'].includes(S.hm)?S.hm:'kihon';
 // 学年を切りかえる。中学の問題と字のデータは、選んだ時に読みこむ
 const loadJs=f=>new Promise((y,n)=>{const e=document.createElement('script');e.src=f;e.onload=y;e.onerror=()=>{e.remove();n()};document.head.append(e)});
 const loadGr=async g=>{if(!MONDAI[g])await loadJs(g+'.js');if(g[0]==='c'&&typeof CHUGAKU==='undefined')await loadJs('kanjic.js')},bank=g=>MONDAI[g].map(r=>({k:r[0],u:r[1],w:r[2],y:r[3],s:r[4],m:r[5],alt:r[6]})),wide=g=>Yomi.more(g[0]==='c'?CHUGAKU:null);
-async function setGr(g){const c=g[0]==='c';await loadGr(g);wide(g);if(GR!==g||S.gr!==g){S.unit=0;S.gr=g}GR=g;const A=bank(g);Q=A;filler=A.filter(q=>!q.u);if(S.unit>TANGEN[g].length)S.unit=0;
+async function setGr(g){const c=g[0]==='c';await loadGr(g);wide(g);if(S.gr!==g){S.unit=0;S.gr=g}/* 開いた時は、前に選んだ単元を残す */GR=g;const A=bank(g);Q=A;filler=A.filter(q=>!q.u);if(S.unit>TANGEN[g].length)S.unit=0;
  document.querySelector('label[for=unit]').textContent=c?'ここまでのテーマ（えらばなくてもOK）':'最近勉強した単元（えらばなくてもOK）';$('unit').innerHTML=`<option value="0">えらばない（${GN[g]}${c?'':'生'}の漢字全部）</option>`+TANGEN[g].map((t,i)=>`<option value="${i+1}">${i+1}. ${t} まで</option>`).join('')}
 $('grade').onclick=async e=>{const b=e.target.closest('[data-g]');if(!b||b.disabled||b.dataset.g===GR)return;b.textContent='…';try{await setGr(b.dataset.g);save()}catch{b.textContent='×';return}home(true)};
 $('unit').onchange=e=>{S.unit=+e.target.value;save();home(true)};

@@ -24,7 +24,7 @@ const DOUBUTSU=[
 {n:'きりん',c:'#f6c544',m:'#fff0c4',e:'horn',ec:'#8a5a22',x:'spots',b:'#ffd84d'},
 {n:'とら',c:'#f59a1f',m:'#ffffff',e:'round',ec:'#1b1714',x:'tiger',b:'#ff6b2c'},
 {n:'ライオン',c:'#f3b340',m:'#fff1d2',e:'round',ec:'#b5651d',x:'mane',b:'#ff3b1f'}];
-function doubutsuE(i,eq=null){const fr=DOUBUTSU[i].e==='frog',kz=k=>{const o=kzOf(eq,k);return o&&o.d?`<g${fr&&k==='face'?' transform="translate(-1 -30)"':fr&&k==='head'?' transform="translate(0 -8)"':''}>${o.d}</g>`:''},GC=kzOf(eq,'hand')?.g||(kzOf(eq,'head')?.sp?'#ffc21a':'#e2341d'),aura=kzOf(eq,'head')?.a||'',d=DOUBUTSU[i],K='#1b1714',S=`stroke="${K}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`,ec=d.ec||d.c,
+function doubutsuE(i,eq=null){const fr=DOUBUTSU[i].e==='frog',kz=k=>{const o=kzOf(eq,k);return o&&o.d?`<g${fr&&k==='face'?' transform="translate(-1 -30)"':fr&&k==='head'?o.t?' transform="translate(10.8 -5.5) scale(.82)"':' transform="translate(0 -8)"':''}>${o.d}</g>`:''},GC=kzOf(eq,'hand')?.g||(kzOf(eq,'head')?.sp?'#ffc21a':'#e2341d'),aura=kzOf(eq,'head')?.a||'',d=DOUBUTSU[i],K='#1b1714',S=`stroke="${K}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`,ec=d.ec||d.c,
  el=(x,y,a,b,f,s=S)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${s}/>`,p=(q,f,s=S)=>`<path d="${q}" fill="${f}" ${s}/>`,two=(x,f)=>f(60-x,-1)+f(60+x,1);
  const ear={none:'',flop:two(33,(x,s)=>p(`M${x-s*8} 20q${s*20} -4 ${s*20} 20t${s*-8} 22q${s*-14} -8 ${s*-12} -42z`,ec)),
   point:two(24,(x,s)=>p(`M${x-s*14} 20L${x+s*6} -4 ${x+s*12} 30z`,d.c)+p(`M${x-s*5} 18L${x+s*4} 5 ${x+s*7} 24z`,ec,'')),

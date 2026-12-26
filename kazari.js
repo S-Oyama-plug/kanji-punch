@@ -5,13 +5,13 @@ const kzStar=(x,y,r)=>{let d='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.
 const KAZARI=[
 {n:'赤いリボン',s:'head',d:kzP('M84 12L64 0Q60 12 64 24zM84 12L104 0Q108 12 104 24z','#ff4f6d')+kzE(84,12,6,7,'#ff8fa3')},
 {n:'麦わらぼうし',s:'head',d:kzP('M34 14Q34 -16 60 -16T86 14z','#f2cf72')+kzP('M33 6Q60 14 87 6V14H33z','#e8344a')+kzE(60,15,48,8,'#f2cf72')},
-{n:'シルクハット',s:'head',d:kzP('M40 12V-28H80V12z','#2b2740')+kzP('M40 0H80V10H40z','#e8344a')+kzE(60,12,34,6,'#2b2740')},
-{n:'コックぼう',s:'head',d:kzP('M40 14V-4Q22 -8 30 -22Q38 -32 48 -26Q60 -40 72 -26Q84 -32 90 -20Q96 -6 80 -4V14z','#fff')+kzP('M40 4H80V14H40z','#eef2f8')},
+{n:'シルクハット',s:'head',t:1,d:kzP('M40 12V-28H80V12z','#2b2740')+kzP('M40 0H80V10H40z','#e8344a')+kzE(60,12,34,6,'#2b2740')},
+{n:'コックぼう',s:'head',t:1,d:kzP('M40 14V-4Q22 -8 30 -22Q38 -32 48 -26Q60 -40 72 -26Q84 -32 90 -20Q96 -6 80 -4V14z','#fff')+kzP('M40 4H80V14H40z','#eef2f8')},
 {n:'はちまき',s:'head',d:kzP('M94 26L112 14L114 24L98 34zM94 30L112 32L108 42L95 36z','#fff')+kzP('M24 27Q60 10 96 27L97 36Q60 20 23 36z','#fff')+kzE(62,23,6,6,'#e8344a','')},
-{n:'パーティーぼう',s:'head',d:kzP('M40 14L60 -30 80 14Q60 20 40 14z','#3fb6ff')+kzP('M51 -10L69 -10 73 -1 47 -1zM43 7L77 7 80 14Q60 20 40 14z','#ffe14a','')+kzE(60,-29,7,6,'#ff5da2')},
+{n:'パーティーぼう',s:'head',t:1,d:kzP('M40 14L60 -30 80 14Q60 20 40 14z','#3fb6ff')+kzP('M51 -10L69 -10 73 -1 47 -1zM43 7L77 7 80 14Q60 20 40 14z','#ffe14a','')+kzE(60,-29,7,6,'#ff5da2')},
 {n:'ヘルメット',s:'head',d:kzP('M23 26Q22 -12 60 -12T97 26z','#ffc21a')+kzP('M54 -12H66V26H54z','#fff')+kzP('M18 24H102V31H18z','#f2a900')},
 {n:'花かざり',s:'head',d:[[34,18,'#ff7fb0'],[50,8,'#fff'],[67,6,'#ffcf3c'],[84,12,'#8fb8ff'],[95,24,'#ff7fb0']].map(([x,y,f])=>[0,1,2,3,4].map(i=>kzE((x+6*Math.cos(i*1.257)).toFixed(1),(y+6*Math.sin(i*1.257)).toFixed(1),4.6,4.6,f,'stroke="#1b1714" stroke-width="1.4"')).join('')+kzE(x,y,3.6,3.6,'#ffb02e','')).join('')},
-{n:'まほうのぼうし',s:'head',d:kzP('M36 14Q48 -10 62 -32Q74 -34 82 -22Q74 -22 76 -12L86 14z','#6a3fc4')+kzP(kzStar(62,-4,8),'#ffe14a','')+kzE(60,15,44,8,'#7d52d6')},
+{n:'まほうのぼうし',s:'head',t:1,d:kzP('M36 14Q48 -10 62 -32Q74 -34 82 -22Q74 -22 76 -12L86 14z','#6a3fc4')+kzP(kzStar(62,-4,8),'#ffe14a','')+kzE(60,15,44,8,'#7d52d6')},
 {n:'ヘッドホン',s:'head',d:kzP('M23 44Q16 0 60 0T97 44','none','stroke="#1b1714" stroke-width="11" stroke-linecap="round"')+kzP('M23 44Q16 0 60 0T97 44','none','stroke="#3a3f55" stroke-width="6" stroke-linecap="round"')+kzE(23,46,9,14,'#ff5a3c')+kzE(97,46,9,14,'#ff5a3c')},
 {n:'まるめがね',s:'face',d:kzE(47,42,12,12,'#ffffff55')+kzE(77,42,12,12,'#ffffff55')+kzP('M59 41q3 -4 6 0','none')},
 {n:'サングラス',s:'face',d:kzP('M32 34H92V42Q92 54 78 54Q66 54 64 43H60Q58 54 46 54Q32 54 32 42z','#17131f')+kzP('M38 38L46 38 40 48z','#fff6','')+kzP('M70 38L78 38 72 48z','#fff6','')},
@@ -25,7 +25,7 @@ const KAZARI=[
 {n:'青いグローブ',s:'hand',g:'#2f7bff'},{n:'みどりのグローブ',s:'hand',g:'#23a455'},{n:'むらさきのグローブ',s:'hand',g:'#9b4dff'},
 {n:'ヒーローのマント',s:'back',d:kzP('M36 78Q12 100 8 122Q34 116 60 122Q86 116 112 122Q108 100 84 78z','#e8344a')},
 {n:'天使のはね',s:'back',d:kzP('M40 88Q8 56 2 78Q-2 92 12 96Q4 106 20 108Q30 112 42 102z','#fff')+kzP('M80 88Q112 56 118 78Q122 92 108 96Q116 106 100 108Q90 112 78 102z','#fff')},
-{n:'伝説のおうかん',s:'head',sp:1,d:kzP('M34 14L28 -18 45 -4 60 -28 75 -4 92 -18 86 14Q60 20 34 14z','#ffd23c')+kzE(60,8,5,5,'#ff3b30')+kzE(43,7,3.6,3.6,'#3fb6ff')+kzE(77,7,3.6,3.6,'#3fb6ff')+kzE(28,-20,4,4,'#fff')+kzE(60,-30,4.5,4.5,'#fff')+kzE(92,-20,4,4,'#fff'),a:Array.from({length:12},(_,i)=>`<path transform="rotate(${i*30} 60 52)" d="M52 52L60 -34 68 52z" fill="${i%2?'#ffe14a':'#ffb02e'}" opacity=".55"/>`).join('')}];
+{n:'伝説のおうかん',s:'head',t:1,sp:1,d:kzP('M34 14L28 -18 45 -4 60 -28 75 -4 92 -18 86 14Q60 20 34 14z','#ffd23c')+kzE(60,8,5,5,'#ff3b30')+kzE(43,7,3.6,3.6,'#3fb6ff')+kzE(77,7,3.6,3.6,'#3fb6ff')+kzE(28,-20,4,4,'#fff')+kzE(60,-30,4.5,4.5,'#fff')+kzE(92,-20,4,4,'#fff'),a:Array.from({length:12},(_,i)=>`<path transform="rotate(${i*30} 60 52)" d="M52 52L60 -34 68 52z" fill="${i%2?'#ffe14a':'#ffb02e'}" opacity=".55"/>`).join('')}];
 const kzOf=(eq,s)=>eq&&eq[s]!=null?KAZARI[eq[s]]:null;
 // 飾りだけの絵（コレクション用）
 const kazariE=i=>{const k=KAZARI[i];return k.g?`<svg viewBox="0 0 60 60"><g transform="translate(30 32) scale(1.45)"><rect x="-13" y="6" width="9" height="13" rx="3" fill="#fff" ${KZ_S} transform="rotate(40 -8 12)"/><path d="M-9 -10Q8 -18 16 -4Q18 14 2 15Q-14 14 -12 0z" fill="${k.g}" ${KZ_S}/></g></svg>`:`<svg viewBox="${{head:'8 -42 104 92',face:'22 10 82 70',neck:'20 62 80 56',back:'-8 46 136 86'}[k.s]}">${k.d}</svg>`};
