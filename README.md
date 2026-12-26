@@ -65,6 +65,6 @@ Code.gs を書きかえたときは、保存して `setup` を実行してから
 
 ## 使っているもの
 
-QRコードの表示は qrcode-generator（MIT License、Copyright (c) 2009 Kazuhiko Arase）です。字形データは hanzi-writer-data-jp、書体は Dela Gothic One と Klee One です。利用条件は `licenses` にあります。
+QRコードの表示は qrcode-generator（MIT License、Copyright (c) 2009 Kazuhiko Arase）です。字形データは hanzi-writer-data-jp（糸へんの一部は、点3つの形を「小」の形に直してあります）、書体は Dela Gothic One と Klee One です。利用条件は `licenses` にあります。
 
 先生用の画面で先生用コードを入れて「読みこむ」をおすと、いちばん下の「この端末を全部そろったデータにする」が使えます。見本や動作確認用です。元には戻せないので、残したいデータがある端末では使わないでください。別の端末へは「違う端末で開く」のパスキーでうつせます。
