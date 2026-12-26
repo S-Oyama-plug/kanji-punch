@@ -35,7 +35,7 @@
 
 ### game.js の中（関数の名前でさがす）
 
-- はじめの画面 `home` `setGr`、ステージ `stages`、なかま `zoo` `buy`、ガチャ `gacha`
+- はじめの画面 `home` `setGr`（作りは漢字ビームのトップ画面と同じ。遊び方は `S.hm`、動物は `#spot` の場所に出る）、ステージ `stages`、なかま `zoo` `buy`、ガチャ `gacha`
 - 遊ぶ `start` `next` `ask` `hit` `lose` `answer` `finish`、ボス `startBoss` `bossAt` `drawBoss`、メダル `medal`
 - バトル `bset` `room` `poll` `lobby` `startB` `okB` `tickB` `endB`、先生用の学年 `teaGrade`
 

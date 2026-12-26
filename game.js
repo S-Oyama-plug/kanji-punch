@@ -56,23 +56,29 @@ function layout(){if(BT){layoutB();return}const W=innerWidth,H=innerHeight,g=!$(
 const pic={};function animal(i,pose,eq=S.eq){const k=i+pose+JSON.stringify(eq);if(!pic[k]){let s=doubutsuE(i,eq).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="384" height="480" ');if(pose==='p')s=s.replace(/<g class="fist"><g transform="translate\(98 92\)">/,'<g><g transform="translate(112 60) scale(1.55)">');const m=new Image;m.src='data:image/svg+xml,'+encodeURIComponent(s);pic[k]=m}return pic[k]}
 
 // ---- はじめの画面 ----
-const cards=$('cards');let home0=0;
-function home(){leave();KR.mark();setTimeout(loadConf);G=null;phase='';show('home');home0++;Course.world((S.plays+home0)%5,true);Course.want=1;const o=owned(),nx=o<DOUBUTSU.length?cheap():0,w=wallet();if(!has(S.char))S.char=0;animal(S.char,'n');
- grdShow();$('medal').innerHTML=`<i class="md"></i><strong>${w}</strong>まい<br>${!nx?'なかまが全員そろった！':w>=nx?'新しいなかまをむかえられる！':`あと${nx-w}まいで新しいなかま`}<div class="bar"><i style="width:${nx?Math.min(100,w/nx*100):100}%"></i></div><small id="ptm">${KR.timeText()}</small>`;
- $('grade').innerHTML=Object.entries(GN).map(([k,n])=>`<button data-g="${k}" ${k===GR?'aria-pressed="true"':GOK.includes(k)?'':'disabled title="じゅんび中"'}>${n}</button>`).join('');$('grl').textContent='学年'+(rate(GR)<1?`（${rateT(GR)}）`:'');$('unit').value=S.unit;$('zooB').textContent=`${o}/${DOUBUTSU.length}`;$('gaB').textContent=`${kinds()}/${KAZARI.length-1}`;
- const b=S.best[GR+'-'+S.unit];$('bestTxt').textContent='5分で何問書けるか、自己ベストに挑戦。'+(b?`いまのベストは${b}問。`:'');for(const g of['speed','snd'])for(const c of $(g).children)c.setAttribute('aria-pressed',c.dataset.v===S[g])}
+// keep：同じ画面のまま、数字や選んだ所だけをかき直す（背景を変えない）
+let home0=0;
+function home(keep){leave();KR.mark();setTimeout(loadConf);G=null;phase='';show('home');if(keep!==true)home0++;Course.world((S.plays+home0)%5,true);Course.want=1;const o=owned(),nx=o<DOUBUTSU.length?cheap():0,w=wallet();if(!has(S.char))S.char=0;animal(S.char,'n');
+ grdShow();const c=DOUBUTSU[S.char],eq=Object.values(S.eq).filter(i=>KAZARI[i]);$('rank').innerHTML=`なかま<br>${o}/${DOUBUTSU.length}`;$('medal').innerHTML=`<i class="md"></i>${w}`;
+ $('xpt').textContent=!nx?'なかまが全員そろった！':w>=nx?'新しいなかまをむかえられる！':`あと${nx-w}まいで新しいなかま`;$('xpb').style.width=(nx?Math.min(100,w/nx*100):100)+'%';
+ $('who').textContent=c.n;$('ptm').textContent=KR.timeText();$('nkc').innerHTML=`${c.n}<small>おして変える</small>`;$('kzc').innerHTML=eq.length?eq.map(i=>kazariE(i)).join(''):'<small>つけていない</small>';
+ const n=Math.ceil(Q.filter(q=>q.u).length/10),L=[...Array(n).keys()].map(i=>GR+'-'+i),cn=k=>L.filter(x=>S.clear[x]>=k).length;$('recT').textContent=`${GN[GR]}の記録`;$('rec').innerHTML=`<small>クリア <b>${cn(1)}/${n}</b></small><small>クリア2 <b>${cn(2)}/${n}</b></small><small>たおしたボス <b>${L.filter(x=>S.bk[x]).length}/${n}</b></small>`;
+ $('grade').innerHTML=GOK.map(k=>`<button data-g="${k}" aria-pressed="${k===GR}">${GN[k]}</button>`).join('');$('grl').textContent='学年'+(rate(GR)<1?`（${rateT(GR)}）`:'');$('unit').value=S.unit;for(const g of['speed','snd'])for(const c of $(g).children)c.setAttribute('aria-pressed',c.dataset.v===S[g]);
+ const b=S.best[GR+'-'+S.unit];$('bestTxt').textContent=b?`ベスト ${b}問`:'5分で何問書けるか';for(const x of $('modes').children)x.setAttribute('aria-pressed',x.dataset.m===hm());
+ const u=S.unit,t=u&&TANGEN[GR][u-1],sp=[...$('speed').children].find(x=>x.dataset.v===S.speed);$('setb').innerHTML=`${GN[GR]}　${t?`${u}. ${t} まで`:'（全部）'}<small>速さ：${sp?sp.textContent:'ふつう'}　おして変える${rate(GR)<1?`　${rateT(GR)}`:''}</small>`}
+const hm=()=>['kihon','chal','renshu','battle'].includes(S.hm)?S.hm:'kihon';
 // 学年を切りかえる。中学の問題と字のデータは、選んだ時に読みこむ
 const loadJs=f=>new Promise((y,n)=>{const e=document.createElement('script');e.src=f;e.onload=y;e.onerror=()=>{e.remove();n()};document.head.append(e)});
 const loadGr=async g=>{if(!MONDAI[g])await loadJs(g+'.js');if(g[0]==='c'&&typeof CHUGAKU==='undefined')await loadJs('kanjic.js')},bank=g=>MONDAI[g].map(r=>({k:r[0],u:r[1],w:r[2],y:r[3],s:r[4],m:r[5],alt:r[6]})),wide=g=>Yomi.more(g[0]==='c'?CHUGAKU:null);
 async function setGr(g){const c=g[0]==='c';await loadGr(g);wide(g);if(GR!==g||S.gr!==g){S.unit=0;S.gr=g}GR=g;const A=bank(g);Q=A;filler=A.filter(q=>!q.u);if(S.unit>TANGEN[g].length)S.unit=0;
  document.querySelector('label[for=unit]').textContent=c?'ここまでのテーマ（えらばなくてもOK）':'最近勉強した単元（えらばなくてもOK）';$('unit').innerHTML=`<option value="0">えらばない（${GN[g]}${c?'':'生'}の漢字全部）</option>`+TANGEN[g].map((t,i)=>`<option value="${i+1}">${i+1}. ${t} まで</option>`).join('')}
-$('grade').onclick=async e=>{const b=e.target.closest('[data-g]');if(!b||b.disabled||b.dataset.g===GR)return;b.textContent='…';try{await setGr(b.dataset.g);save()}catch{b.textContent='×';return}home()};
-$('unit').onchange=e=>{S.unit=+e.target.value;save();const b=S.best[GR+'-'+S.unit];$('bestTxt').textContent='5分で何問書けるか、自己ベストに挑戦。'+(b?`いまのベストは${b}問。`:'')};
-for(const g of['speed','snd'])$(g).onclick=e=>{const v=e.target.dataset.v;if(!v)return;S[g]=v;save();for(const c of $(g).children)c.setAttribute('aria-pressed',c.dataset.v===v);if(g==='snd'){wake();snd.punch()}};
-for(const[c,d]of[['l',-1],['r',1]])document.querySelector('.ar.'+c).onclick=()=>{const L=[...cards.children],m=cards.scrollLeft+cards.clientWidth/2,i=L.reduce((a,b,j)=>Math.abs(b.offsetLeft+b.offsetWidth/2-m)<Math.abs(L[a].offsetLeft+L[a].offsetWidth/2-m)?j:a,0),t=L[(i+d+L.length)%L.length];cards.scrollTo({left:t.offsetLeft+t.offsetWidth/2-cards.clientWidth/2,behavior:Course.calm?'auto':'smooth'})};
-// 指で横にはらうと、となりのカードへ（ブラウザの横スクロールは、前のページへもどる動きと重なるので使わない）
-let sw=null,swT=0;cards.onpointerdown=e=>{if(e.pointerType!=='mouse')sw=[e.pointerId,e.clientX]};addEventListener('pointerup',e=>{if(!sw||e.pointerId!==sw[0])return;const d=e.clientX-sw[1];sw=null;if(Math.abs(d)>40){swT=performance.now();document.querySelector(d<0?'.ar.r':'.ar.l').click()}});addEventListener('pointercancel',()=>sw=null);
-cards.onclick=e=>{const b=e.target.closest('[data-m]');if(!b||performance.now()-swT<300)return;wake();const m=b.dataset.m;m==='chal'?start('chal'):m==='zoo'?zoo():m==='gacha'?gacha():m==='battle'?bset():stages(m)};
+$('grade').onclick=async e=>{const b=e.target.closest('[data-g]');if(!b||b.disabled||b.dataset.g===GR)return;b.textContent='…';try{await setGr(b.dataset.g);save()}catch{b.textContent='×';return}home(true)};
+$('unit').onchange=e=>{S.unit=+e.target.value;save();home(true)};
+for(const g of['speed','snd'])$(g).onclick=e=>{const v=e.target.dataset.v;if(!v)return;S[g]=v;save();home(true);if(g==='snd'){wake();snd.punch()}};
+$('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;wake();S.hm=b.dataset.m;save();home(true)};
+$('go').onclick=()=>{wake();const m=hm();m==='chal'?start('chal'):m==='battle'?bset():stages(m)};
+$('setb').onclick=$('optb').onclick=()=>{$('sset').hidden=false};$('sset').onclick=e=>{if(e.target===$('sset')||e.target.closest('[data-x]'))$('sset').hidden=true};
+$('zooB').onclick=$('nkc').onclick=()=>{wake();zoo()};$('gaB').onclick=()=>{wake();gacha()};$('kzB').onclick=$('kzc').onclick=()=>{wake();gacha();$('glist').scrollIntoView()};
 for(const b of document.querySelectorAll('[data-home]'))b.onclick=()=>home();
 let pickM='';const bossSvg=i=>{const o=bossOf(i);return tekiE(o.k,{c:o.c,d:o.d})};function stages(m){pickM=m;show('pick');$('pickN').textContent='';$('buy').hidden=true;const P=pool(),n=Math.ceil(P.length/10);$('pickT').textContent=(m==='renshu'?'練習':'ステージ')+'をえらぼう';$('list1').className='s';
  $('list1').innerHTML=Array.from({length:n},(_,i)=>{const s=S.clear[GR+'-'+i]||0,u=P.slice(i*10,i*10+10).map(q=>q.u),a=u[0],b=u[u.length-1];return`<button data-i="${i}" class="c${s}"><span class="t no">${i+1}</span><b>${s?'クリア'+s:'まだ'}</b><small>${GR[0]==='c'?TANGEN[GR][a-1]:`単元${a}${b>a?'〜'+b:''}`}</small><span class="bs${S.bk[GR+'-'+i]?'':' no'}">${bossSvg(i)}</span></button>`}).join('')}
@@ -109,10 +115,9 @@ function wordPic(o,done){const e=150,ch=[...o.w],F='"Klee KP","UD Digi Kyokasho 
 function pose(){const z=2.15-1.15*q.x,s0=Math.min(A.w*.94/word.width,A.h*.8/word.height);let s=s0/z,y=A.hy+(A.h*.05)*(1/z)-A.h*.03+(G?.B?A.h*.21*(1-q.x*.7):0);if(fx?.k==='in'&&!Course.calm){const e=1-Math.pow(1-Math.min(1,fx.t/.45),3);s*=e}return{x:A.cx+Math.sin(clk*1.7)*4,y:y+Math.sin(clk*2.6)*A.h*.012,s}}
 function fore(c,dt){clk+=dt;if(BT){foreB(c,dt);return}if(fx)fx.t+=dt;if(popT>0&&(popT-=dt)<=0)$('pop').innerHTML='';bgm(dt);
  if(!G&&$('home').hidden){drawShards(c,dt);return}
- const ch=S.char,home=!G,sz=home?Math.min(A.h*.42,A.w*.5):Math.min(A.h*.5,A.w*.36),hx=home?A.cx:Math.max(sz*.42,A.w*.15),by=home?A.h*.86:A.b-4;
+ const ch=S.char,home=!G,sp=home?$('spot').getBoundingClientRect():0,sz=home?Math.min(sp.height*.86,sp.width*1.1):Math.min(A.h*.5,A.w*.36),hx=home?sp.left+sp.width/2:Math.max(sz*.42,A.w*.15),by=home?sp.bottom-6:A.b-4;
  drawBoss(c,dt);
  let ax=hx,ay=by,as=1,rot=Math.sin(clk*9)*.05,im='n',bob=Math.abs(Math.sin(clk*9))*sz*.07;
- if(home){ay=Math.min(ay,innerHeight-$('set').offsetHeight-2)}
  if((word||fx?.k==='bko')&&G){const p=fx?.p||pose(),W=word.width*p.s,H=word.height*p.s;let sh=true;
   if(fx?.k==='bhit'||fx?.k==='bko'){sh=false;const o=bossFx(c,{hx,by,sz});ax=o.ax;ay=o.ay;as=o.as;rot=o.rot;im=o.im;bob=0}
   else if(fx?.k==='hit'){const t=fx.t;if(!fx.p)fx.p=p;const tx=p.x-W*.18,ty=p.y+sz*.42;if(t<.2){const e=t/.2;ax=hx+(tx-hx)*e;ay=by+(ty-by)*e-Math.sin(e*Math.PI)*sz*.5;as=1+.15*e;rot=.25*e;im='p';bob=0}
